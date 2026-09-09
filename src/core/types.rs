@@ -216,5 +216,5 @@ pub enum Algorithm {
     #[serde(rename = "corr")]
     Correlation,
     #[cfg_attr(not(target_arch = "wasm32"), value(name = "cos"))]
-    Cosine,
+    Cos,
 }

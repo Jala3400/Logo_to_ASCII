@@ -14,7 +14,7 @@ pub fn match_block_with_char<'a>(
         Algorithm::MinDiffSq => min_diff_sq(block, font),
         Algorithm::Gradient => gradient(block, font),
         Algorithm::Correlation => correlation(block, font),
-        Algorithm::Cosine => cosine_similarity(block, font),
+        Algorithm::Cos => cosine_similarity(block, font),
     }
 }
 
