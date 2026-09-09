@@ -1,10 +1,13 @@
+mod cli;
+
 use clap::Parser;
+use cli::args::Args;
+use enable_ansi_support::enable_ansi_support;
 use image::{
     codecs::gif::{GifEncoder, Repeat},
     Frame,
 };
 use logo_to_ascii::{
-    cli::args::Args,
     core::{
         config::ImageConfig,
         errors::L2aError,
@@ -25,6 +28,12 @@ fn main() {
 fn run() -> Result<(), L2aError> {
     // Parse the command line arguments
     let args = Args::parse();
+
+    if args.print_color && matches!(args.format, logo_to_ascii::core::types::OutputFormat::Ansi) {
+        if let Err(e) = enable_ansi_support() {
+            eprintln!("Warning: Could not enable ANSI support: {}", e);
+        }
+    }
 
     // Extract CLI-only fields before consuming args
     let path = args.image_path.clone();

@@ -1,7 +1,7 @@
-use crate::core::types::{Algorithm, BorderCriteria, BuiltInCharSet, OutputFormat};
 use clap::builder::styling::AnsiColor;
 use clap::builder::Styles;
 use clap::Parser;
+use logo_to_ascii::core::types::{Algorithm, BorderCriteria, BuiltInCharSet, OutputFormat};
 use std::num::NonZeroU32;
 
 #[derive(Parser)]
