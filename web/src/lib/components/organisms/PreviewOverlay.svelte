@@ -83,12 +83,11 @@
         background-color: var(--bg-secondary);
         border-radius: var(--radius-md);
         overflow: auto;
-        align-items: center;
-        justify-content: center;
     }
 
     .preview__overlay-inner {
         position: relative;
+        margin: auto;
         display: inline-block;
     }
 
