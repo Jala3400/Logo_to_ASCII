@@ -75,7 +75,7 @@ export interface L2aConfig {
         | "min_diff_sq"
         | "gradient"
         | "corr"
-        | "ncc";
+        | "cos";
 }
 
 export const DEFAULT_CONFIG: L2aConfig = {

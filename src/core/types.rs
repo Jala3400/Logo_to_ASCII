@@ -76,7 +76,7 @@ impl FontBitmap {
 /// * data - The bitmap of the character as a vector of brightness values
 /// * min - The minimum brightness threshold for this character, calculated as half of the total bright blocks
 /// * avg_brightness - The average brightness of the character, used for gradient-based algorithms. Ranges from 0 to 1.
-/// * norm - The L2 norm (magnitude) of the character data, used for NCC algorithm
+/// * norm - The L2 norm (magnitude) of the character data, used for cosine similarity algorithm
 /// * mean - The mean brightness of the character data, used for correlation algorithm
 /// * std - The standard deviation of the character data, used for correlation algorithm
 pub struct CharInfo {
@@ -199,7 +199,7 @@ pub enum OutputFormat {
 /// * `MinDiffSq` - Uses minimum squared difference algorithm for more precise character matching
 /// * `Gradient` - Uses the average brightness of the block to find the closest character match
 /// * `Correlation` - Uses Pearson correlation coefficient to find the most correlated character pattern
-/// * `Ncc` - Uses Normalized Cross-Correlation to match both pattern structure and brightness level
+/// * `Cos` - Uses Cosine Similarity to match both pattern structure and brightness level
 #[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
 #[cfg_attr(not(target_arch = "wasm32"), derive(clap::ValueEnum))]
 #[serde(rename_all = "snake_case")]
@@ -215,6 +215,6 @@ pub enum Algorithm {
     #[cfg_attr(not(target_arch = "wasm32"), value(name = "corr"))]
     #[serde(rename = "corr")]
     Correlation,
-    #[cfg_attr(not(target_arch = "wasm32"), value(name = "ncc"))]
-    Ncc,
+    #[cfg_attr(not(target_arch = "wasm32"), value(name = "cos"))]
+    Cosine,
 }
