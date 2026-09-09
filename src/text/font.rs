@@ -85,7 +85,7 @@ pub fn build_font_bitmap(font: &Font<'_>, config: &ImageConfig) -> Result<FontBi
     let mut img;
 
     // Define text properties
-    let scale = Scale::uniform(config.char_size.get() as f32);
+    let scale = Scale::uniform(config.font_size.get() as f32);
     let color = Rgba([255, 255, 255, 255]);
 
     // Get font metrics to determine character dimensions
@@ -186,7 +186,7 @@ pub fn build_font_bitmap(font: &Font<'_>, config: &ImageConfig) -> Result<FontBi
         }
         println!();
         println!(
-            "Char size: {}x{}, Line gap: {}",
+            "Font size: {}x{}, Line gap: {}",
             final_font.width, final_font.height, line_gap
         );
         println!(

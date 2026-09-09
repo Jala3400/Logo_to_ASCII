@@ -87,7 +87,7 @@ fn get_starting_string(num_blocks_x: usize, num_blocks_y: usize, config: &ImageC
         let _ = write!(
             result,
             "<pre style=\"font-family:{}; font-size: {}px\">",
-            font_family, config.char_size
+            font_family, config.font_size
         );
     }
 

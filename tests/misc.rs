@@ -26,7 +26,7 @@ fn gradient_w80_a_aeou_m07() {
     let stdout = String::from_utf8_lossy(&output.stdout);
     let expected = r#"
 Characters: .·'uoaeqpbd8@
-Char size: 8x16, Line gap: 0
+Font size: 8x16, Line gap: 0
 Block size: 8x16
 Original dimensions 1920x1600
 Image dimensions: 640x533
@@ -98,7 +98,7 @@ fn gradient_w80_a_aeou_m07_g() {
     let stdout = String::from_utf8_lossy(&output.stdout);
     let expected = r#"
 Characters: .·'uoaeqpbd8@
-Char size: 8x16, Line gap: 0
+Font size: 8x16, Line gap: 0
 Block size: 8x16
 Original dimensions 1920x1600
 Image dimensions: 640x533
@@ -195,7 +195,7 @@ fn test_padding_transparent() {
         stdout.trim(),
         r#"
 Characters:  .·'qpbd8
-Char size: 8x16, Line gap: 0
+Font size: 8x16, Line gap: 0
 Block size: 8x16
 Applied padding of 1x0
 Image dimensions: 482x480

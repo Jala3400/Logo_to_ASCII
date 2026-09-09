@@ -62,7 +62,7 @@
             {#if $asciiImageOutput}
                 <div
                     class="preview__overlay-ascii"
-                    style="font-size: {$config.char_size}px"
+                    style="font-size: {$config.font_size}px"
                 >
                     {@html $asciiImageOutput}
                 </div>

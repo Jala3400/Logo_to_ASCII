@@ -13,7 +13,7 @@ impl From<Args> for ImageConfig {
             add_chars: args.add_chars,
             except: args.except,
             dicts: args.dicts,
-            char_size: args.char_size,
+            font_size: args.font_size,
             negative: args.negative,
             black_and_white: args.black_and_white,
             threshold: args.threshold,

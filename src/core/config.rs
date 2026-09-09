@@ -21,7 +21,7 @@ pub struct ImageConfig {
     pub add_chars: String,
     pub except: String,
     pub dicts: Option<Vec<BuiltInCharSet>>,
-    pub char_size: NonZeroU32,
+    pub font_size: NonZeroU32,
 
     // Image processing
     pub negative: bool,
@@ -66,7 +66,7 @@ impl Default for ImageConfig {
             add_chars: String::new(),
             except: String::new(),
             dicts: None,
-            char_size: NonZeroU32::new(16).unwrap(),
+            font_size: NonZeroU32::new(16).unwrap(),
             negative: false,
             black_and_white: false,
             threshold: 0.5,

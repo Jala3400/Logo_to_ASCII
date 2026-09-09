@@ -28,7 +28,7 @@ Usage: l2a.exe [OPTIONS] <PATH>
 - `-a, --add-chars <ADD_CHARS>`: Add characters to the default ones [default: ]
 - `-x, --except <EXCEPT>`: Exclude characters from the default ones [default: ]
 - `-d, --dict <DICTS>...`: Use a built-in character set. Overrides `--chars` but not `--add-chars` and `--except`. You can specify multiple times or as a comma-separated list [possible values: default, all, symbols, blocks, blocks_all, box, box_all, box_double, box_double_all, nerd, math, numbers, letters]
-- `--char-size <CHAR_SIZE>`: Font size to use [default: 16]
+- `--font-size <FONT_SIZE>`: Font size to use [default: 16]
 
 ### Image Processing
 

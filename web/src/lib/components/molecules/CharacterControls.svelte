@@ -15,7 +15,7 @@
         { value: "32", label: "32px" },
     ];
 
-    let charSizeStr = $derived(String($config.char_size));
+    let charSizeStr = $derived(String($config.font_size));
 
     const dictOptions = [
         { value: "default", label: "Default" },
@@ -98,10 +98,10 @@
     </div>
 
     <Select
-        label="Character size"
+        label="Font size"
         value={charSizeStr}
         options={charSizeOptions}
-        onchange={(v) => updateConfig("char_size", parseInt(v))}
+        onchange={(v) => updateConfig("font_size", parseInt(v))}
     />
 </Section>
 

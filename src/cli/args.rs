@@ -63,7 +63,7 @@ pub struct Args {
 
     /// Font size to use
     #[arg(long, default_value = "16", help_heading = "Character Set")]
-    pub char_size: NonZeroU32,
+    pub font_size: NonZeroU32,
 
     // Image Processing
     /// Inverse the brightness of the image

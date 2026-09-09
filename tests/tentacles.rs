@@ -16,7 +16,7 @@ fn tentacles_ball() {
     let stdout = String::from_utf8_lossy(&output.stdout);
     let expected = r#"
 Characters:  .·'qpbd8
-Char size: 8x16, Line gap: 0
+Font size: 8x16, Line gap: 0
 Block size: 8x16
 Image dimensions: 416x432
 Number of characters: 52x27
@@ -74,7 +74,7 @@ fn tentacles_padx16_pady24_ball_nv() {
     let stdout = String::from_utf8_lossy(&output.stdout);
     let expected = r#"
 Characters:  .·'qpbd8
-Char size: 8x16, Line gap: 0
+Font size: 8x16, Line gap: 0
 Block size: 8x16
 Applied padding of 16x24
 Image dimensions: 448x480
@@ -130,7 +130,7 @@ fn tentacles_ball_n() {
     let stdout = String::from_utf8_lossy(&output.stdout);
     let expected = r#"
 Characters:  .·'qpbd8
-Char size: 8x16, Line gap: 0
+Font size: 8x16, Line gap: 0
 Block size: 8x16
 Image dimensions: 416x432
 Number of characters: 52x27
@@ -188,7 +188,7 @@ fn tentacles_w100_padx16_ball_center_v() {
     let stdout = String::from_utf8_lossy(&output.stdout);
     let expected = r#"
 Characters:  .·'qpbd8
-Char size: 8x16, Line gap: 0
+Font size: 8x16, Line gap: 0
 Block size: 8x16
 Original dimensions 416x432
 Applied padding of 16x1
