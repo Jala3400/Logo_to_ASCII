@@ -174,6 +174,10 @@ pub fn build_font_bitmap(font: &Font<'_>, config: &ImageConfig) -> Result<FontBi
         );
     }
 
+    if final_font.data.is_empty() {
+        return Err(L2aError::NoCharacters);
+    }
+
     // Print all characters in the final font (ordered)
     if config.verbose {
         print!("Characters: ");
