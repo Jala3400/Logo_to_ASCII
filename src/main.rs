@@ -27,7 +27,7 @@ fn run() -> Result<(), L2aError> {
     let args = Args::parse();
 
     // Extract CLI-only fields before consuming args
-    let path = args.path.clone();
+    let path = args.image_path.clone();
     let output = args.output.clone();
 
     // Convert CLI args into the core config and run the pipeline

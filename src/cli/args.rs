@@ -25,7 +25,7 @@ pub struct Args {
     // Input/Output
     /// Path of the image to process
     #[arg(help_heading = "Input/Output")]
-    pub path: String,
+    pub image_path: String,
 
     /// Output the image to a file
     #[arg(short, long, help_heading = "Input/Output")]
