@@ -10,6 +10,7 @@
         originalGif,
         originalImageUrl,
         overlayOpacity,
+        previewZoom,
         processedGif,
         processedImageUrl,
     } from "$lib/stores";
@@ -30,7 +31,7 @@
 </script>
 
 <div class="preview__overlay-container">
-    <div class="preview__overlay-inner">
+    <div class="preview__overlay-inner" style="zoom: {$previewZoom}">
         {#if $fileType === FileType.Gif}
             {#if gifAnimation}
                 <div

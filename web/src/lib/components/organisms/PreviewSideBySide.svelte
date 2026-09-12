@@ -2,13 +2,13 @@
     import {
         asciiGifOutput,
         asciiImageOutput,
-        config,
         FileType,
         fileType,
         ImageDisplayMode,
         imageDisplayMode,
         originalGif,
         originalImageUrl,
+        previewZoom,
         processedGif,
         processedImageUrl,
         viewMode,
@@ -64,13 +64,19 @@
         >
             {#if $fileType === FileType.Gif}
                 {#if gifAnimation}
-                    <div class="preview__center-in-div">
+                    <div
+                        class="preview__center-in-div"
+                        style="zoom: {$previewZoom}"
+                    >
                         <GifPlayer animation={gifAnimation} />
                     </div>
                 {/if}
             {:else if $fileType === FileType.Image}
                 {#if imageUrl}
-                    <div class="preview__center-in-div">
+                    <div
+                        class="preview__center-in-div"
+                        style="zoom: {$previewZoom}"
+                    >
                         <img
                             src={imageUrl}
                             alt={$imageDisplayMode === ImageDisplayMode.Original
@@ -94,13 +100,19 @@
         >
             {#if $fileType === FileType.Gif}
                 {#if $asciiGifOutput}
-                    <div class="preview__center-in-div">
+                    <div
+                        class="preview__center-in-div"
+                        style="zoom: {$previewZoom}"
+                    >
                         <AsciiGifPlayer animation={$asciiGifOutput} autoplay />
                     </div>
                 {/if}
             {:else if $fileType === FileType.Image}
                 {#if $asciiImageOutput}
-                    <div class="preview__center-in-div">
+                    <div
+                        class="preview__center-in-div"
+                        style="zoom: {$previewZoom}"
+                    >
                         {@html $asciiImageOutput}
                     </div>
                 {/if}
