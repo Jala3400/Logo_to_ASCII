@@ -10,6 +10,7 @@
         originalGif,
         originalImageUrl,
         overlayOpacity,
+        previewZoom,
         processedGif,
         processedImageUrl,
     } from "$lib/stores";
@@ -30,7 +31,7 @@
 </script>
 
 <div class="preview__overlay-container">
-    <div class="preview__overlay-inner">
+    <div class="preview__overlay-inner" style="zoom: {$previewZoom}">
         {#if $fileType === FileType.Gif}
             {#if gifAnimation}
                 <div
@@ -62,7 +63,7 @@
             {#if $asciiImageOutput}
                 <div
                     class="preview__overlay-ascii"
-                    style="font-size: {$config.char_size}px"
+                    style="font-size: {$config.font_size}px"
                 >
                     {@html $asciiImageOutput}
                 </div>
@@ -83,12 +84,11 @@
         background-color: var(--bg-secondary);
         border-radius: var(--radius-md);
         overflow: auto;
-        align-items: center;
-        justify-content: center;
     }
 
     .preview__overlay-inner {
         position: relative;
+        margin: auto;
         display: inline-block;
     }
 

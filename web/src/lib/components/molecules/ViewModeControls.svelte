@@ -3,6 +3,7 @@
         imageDisplayMode,
         ImageDisplayMode,
         overlayOpacity,
+        previewZoom,
         viewMode,
         ViewMode,
     } from "$lib/stores";
@@ -51,6 +52,16 @@
             oninput={(v) => overlayOpacity.set(v)}
         />
     {/if}
+
+    <Slider
+        label="Zoom"
+        value={$previewZoom}
+        min={0.2}
+        max={5}
+        step={0.1}
+        compact={true}
+        oninput={(v) => previewZoom.set(v)}
+    />
 </div>
 
 <style>

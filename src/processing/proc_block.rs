@@ -14,7 +14,7 @@ pub fn match_block_with_char<'a>(
         Algorithm::MinDiffSq => min_diff_sq(block, font),
         Algorithm::Gradient => gradient(block, font),
         Algorithm::Correlation => correlation(block, font),
-        Algorithm::Ncc => ncc(block, font),
+        Algorithm::Cos => cosine_similarity(block, font),
     }
 }
 
@@ -145,11 +145,11 @@ fn correlation<'a>(block: &[f32], font: &'a FontBitmap) -> &'a CharInfo {
     best_match
 }
 
-/// Normalized Cross-Correlation (NCC) algorithm for matching a block of pixels with a character
+/// Cosine Similarity algorithm for matching a block of pixels with a character
 /// Different from correlation as it takes into account the brightness level, not only the pattern structure
-fn ncc<'a>(block: &[f32], font: &'a FontBitmap) -> &'a CharInfo {
+fn cosine_similarity<'a>(block: &[f32], font: &'a FontBitmap) -> &'a CharInfo {
     let mut best_match = &font.data[0];
-    let mut best_ncc = f32::MIN;
+    let mut best_sim = f32::MIN;
     let cell_size = font.cell_size();
 
     // Calculate the norm (magnitude) of the block
@@ -171,10 +171,10 @@ fn ncc<'a>(block: &[f32], font: &'a FontBitmap) -> &'a CharInfo {
         for i in 0..cell_size {
             dot_product += block[i] * char.data[i];
         }
-        let ncc_value = dot_product / (block_norm * char.norm);
+        let sim_value = dot_product / (block_norm * char.norm);
 
-        if ncc_value > best_ncc {
-            best_ncc = ncc_value;
+        if sim_value > best_sim {
+            best_sim = sim_value;
             best_match = char;
         }
     }

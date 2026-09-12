@@ -80,6 +80,9 @@ export const imageDisplayMode = writable<ImageDisplayMode>(
 /** Overlay opacity (0–1) for overlay mode (applied to image) */
 export const overlayOpacity = writable<number>(0);
 
+/** Preview content zoom (1 = 100%, constrained to 0.2-5) */
+export const previewZoom = writable<number>(1);
+
 /** Whether the sidebar is collapsed */
 export const sidebarCollapsed = writable<boolean>(false);
 

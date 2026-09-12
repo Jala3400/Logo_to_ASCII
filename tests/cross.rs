@@ -14,7 +14,7 @@ fn cross() {
     let stdout = String::from_utf8_lossy(&output.stdout);
     let expected = r#"
 Characters:  .·'qpbd8
-Char size: 8x16, Line gap: 0
+Font size: 8x16, Line gap: 0
 Block size: 8x16
 Image dimensions: 480x480
 Number of characters: 60x30
@@ -67,7 +67,7 @@ fn cross_n() {
     let stdout = String::from_utf8_lossy(&output.stdout);
     let expected = r#"
 Characters:  .·'qpbd8
-Char size: 8x16, Line gap: 0
+Font size: 8x16, Line gap: 0
 Block size: 8x16
 Image dimensions: 480x480
 Number of characters: 60x30
@@ -121,7 +121,7 @@ fn cross_all() {
     let stdout = String::from_utf8_lossy(&output.stdout);
     let expected = r#"
 Characters:  `.-',:_~";!^r+><=*?|\L/icl)(Tv7ztJsY1x{Inuf}][CFjo23ya5SVeZ4wPhmkXGE$69qpAKbdUOgHD8RMW0&#%QNB@
-Char size: 8x16, Line gap: 0
+Font size: 8x16, Line gap: 0
 Block size: 8x16
 Image dimensions: 480x480
 Number of characters: 60x30
@@ -177,7 +177,7 @@ fn cross_w100_padx4() {
     let stdout = String::from_utf8_lossy(&output.stdout);
     let expected = r#"
 Characters:  .·'qpbd8
-Char size: 8x16, Line gap: 0
+Font size: 8x16, Line gap: 0
 Block size: 8x16
 Original dimensions 480x480
 Applied padding of 4x0
@@ -255,7 +255,7 @@ fn cross_padx4_pady8() {
     let stdout = String::from_utf8_lossy(&output.stdout);
     let expected = r#"
 Characters:  .·'qpbd8
-Char size: 8x16, Line gap: 0
+Font size: 8x16, Line gap: 0
 Block size: 8x16
 Applied padding of 4x8
 Image dimensions: 488x496
@@ -301,7 +301,7 @@ fn cross_csize17_center_padx4_n() {
         .arg("run")
         .arg("--")
         .arg("./images/sources/Cross_Calatrava.png")
-        .arg("--char-size")
+        .arg("--font-size")
         .arg("17")
         .arg("--center")
         .arg("--padx")
@@ -315,7 +315,7 @@ fn cross_csize17_center_padx4_n() {
     let stdout = String::from_utf8_lossy(&output.stdout);
     let expected = r#"
 Characters:  ·.'pbqd8
-Char size: 9x17, Line gap: 0
+Font size: 9x17, Line gap: 0
 Block size: 9x17
 Applied padding of 7x6
 Image dimensions: 494x492

@@ -1,7 +1,7 @@
-use crate::core::types::{Algorithm, BorderCriteria, BuiltInCharSet, OutputFormat};
 use clap::builder::styling::AnsiColor;
 use clap::builder::Styles;
 use clap::Parser;
+use logo_to_ascii::core::types::{Algorithm, BorderCriteria, BuiltInCharSet, OutputFormat};
 use std::num::NonZeroU32;
 
 #[derive(Parser)]
@@ -25,7 +25,7 @@ pub struct Args {
     // Input/Output
     /// Path of the image to process
     #[arg(help_heading = "Input/Output")]
-    pub path: String,
+    pub image_path: String,
 
     /// Output the image to a file
     #[arg(short, long, help_heading = "Input/Output")]
@@ -63,7 +63,7 @@ pub struct Args {
 
     /// Font size to use
     #[arg(long, default_value = "16", help_heading = "Character Set")]
-    pub char_size: NonZeroU32,
+    pub font_size: NonZeroU32,
 
     // Image Processing
     /// Inverse the brightness of the image

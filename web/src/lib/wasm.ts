@@ -33,7 +33,7 @@ export interface L2aConfig {
     add_chars: string;
     except: string;
     dicts: string[] | null;
-    char_size: number;
+    font_size: number;
 
     // Output
     format: OutputFormat;
@@ -75,7 +75,7 @@ export interface L2aConfig {
         | "min_diff_sq"
         | "gradient"
         | "corr"
-        | "ncc";
+        | "cos";
 }
 
 export const DEFAULT_CONFIG: L2aConfig = {
@@ -84,7 +84,7 @@ export const DEFAULT_CONFIG: L2aConfig = {
     add_chars: "",
     except: "",
     dicts: ["all"],
-    char_size: 16,
+    font_size: 16,
     format: OutputFormat.Html,
     negative: false,
     black_and_white: false,

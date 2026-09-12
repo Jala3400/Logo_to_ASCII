@@ -136,7 +136,7 @@ After processing a block, we should have the character that fits it best.
 
 This app has other algorithms that can match a block:
 
-The first one is called `max_prod` and it is the one we have explained before. None of the others can match the results of this one except `ncc`, which acts in a similar way, so the results are practically the same.
+The first one is called `max_prod` and it is the one we have explained before. None of the others can match the results of this one except `cos`, which acts in a similar way, so the results are practically the same.
 
 - **Maximum Product (`max_prod`)**: The default algorithm described in step 3.2. Multiplies each pixel of the character with its equivalent in the block and sums all values (`block[0] * char[0] + block[1] * char[1] + ...`). The character with the highest score wins. This rewards matching pixels (both bright or both dark) and punishes mismatches.
 
@@ -144,9 +144,9 @@ The first one is called `max_prod` and it is the one we have explained before. N
 
 - **Minimum Squared Difference (`min_diff_sq`)**: Like `min_diff`, but squares each difference before summing (`(block[0] - char[0])² + (block[1] - char[1])² + ...`). This penalizes larger differences more heavily. The character with the lowest total is selected.
 
-- **Correlation (`correlation`)**: Calculates the Pearson correlation coefficient between the block and each character. This algorithm focuses on pattern structure, not brightness level. It measures how similar the shape is, regardless of how bright or dark the overall block is. Returns the character with the highest correlation.
+- **Correlation (`corr`)**: Calculates the Pearson correlation coefficient between the block and each character. This algorithm focuses on pattern structure, not brightness level. It measures how similar the shape is, regardless of how bright or dark the overall block is. Returns the character with the highest correlation.
 
-- **Normalized Cross-Correlation (`ncc`)**: Similar to correlation, but takes brightness level into account. It normalizes the dot product by the magnitudes of both vectors (`Σ(block * char) / (||block|| * ||char||)`). This measures both pattern similarity and brightness matching. The character with the highest NCC value is selected.
+- **Cosine Similarity (cos)**: Similar to `max_prod`, but it normalizes the dot product by the magnitudes of both vectors (`Σ(block * char) / (||block|| * ||char||)`). In practice it does not offer any advantages, as the characters are usually the same brightness.
 
 - **Gradient (`gradient`)**: Takes into account only the average brightness of the block, ignoring pixel patterns. It calculates the mean brightness of the block and compares it with the average brightness of each character. The character with the closest average brightness wins.
 
