@@ -583,7 +583,7 @@ dependencies = [
 
 [[package]]
 name = "l2a"
-version = "0.8.1"
+version = "0.8.2"
 dependencies = [
  "clap",
  "enable-ansi-support",
