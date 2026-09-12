@@ -11,19 +11,21 @@ The best one is the default one by far (except for `cnn`, which acts in a really
 - `min_diff_sq`
 - `gradient`
 - `corr`
-- `ncc`
+- `cos`
 
 ## Algorithm Explanations
 
 All of the algorithms work pixel by pixel except the gradient one.
 
+`cos` is pretty similar to `max_prod`.
+
 The `min_diff` and `min_diff_sq` produce results similar to `max_prod` but less defined.
 
-`corr` and `ncc` measure correlation and normalized cross-correlation respectively. These consider how similar the variations are between a block and a character, with `ncc` also accounting for magnitude differences.
+`corr` measures the Pearson Correlation, and it is not the best.
 
 The `gradient` algorithm calculates the average brightness of each block rather than comparing shapes. This is closer to traditional ASCII art converters.
 
-You can see a more technical explanation on the algorithms in [this](../how-it-works.md#other-algorithms) page.
+You can see a more detailed explanation on the algorithms in [this](../how-it-works.md#other-algorithms) page.
 
 ## Gradient Algorithm Details
 

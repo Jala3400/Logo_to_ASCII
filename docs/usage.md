@@ -28,7 +28,7 @@ Usage: l2a.exe [OPTIONS] <PATH>
 - `-a, --add-chars <ADD_CHARS>`: Add characters to the default ones [default: ]
 - `-x, --except <EXCEPT>`: Exclude characters from the default ones [default: ]
 - `-d, --dict <DICTS>...`: Use a built-in character set. Overrides `--chars` but not `--add-chars` and `--except`. You can specify multiple times or as a comma-separated list [possible values: default, all, symbols, blocks, blocks_all, box, box_all, box_double, box_double_all, nerd, math, numbers, letters]
-- `--char-size <CHAR_SIZE>`: Font size to use [default: 16]
+- `--font-size <FONT_SIZE>`: Font size to use [default: 16]
 
 ### Image Processing
 
@@ -63,5 +63,5 @@ Usage: l2a.exe [OPTIONS] <PATH>
 
 ### Algorithm and Misc
 
-- `-A, --alg <ALGORITHM>`: Algorithm used to match blocks to characters [default: max_prod] [possible values: max_prod, min_diff, min_diff_sq, gradient, corr, ncc]
+- `-A, --alg <ALGORITHM>`: Algorithm used to match blocks to characters [default: max_prod] [possible values: max_prod, min_diff, min_diff_sq, gradient, corr, cos]
 - `--verbose`: Print information about the image

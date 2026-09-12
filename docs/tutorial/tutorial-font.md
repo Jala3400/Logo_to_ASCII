@@ -13,4 +13,4 @@ This will automatically adjust the size of the block to match the font.
 
 ## Adjusting the scale
 
-`--char-size <CHAR_SIZE>` Lets you specify the desired height in pixels the characters will have.
+`--font-size <FONT_SIZE>` Lets you specify the desired height in pixels the characters will have.

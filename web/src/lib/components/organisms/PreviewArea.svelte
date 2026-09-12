@@ -5,10 +5,12 @@
         FileType,
         fileType,
         isConverting,
+        previewZoom,
         showResult,
         viewMode,
         wasmReady,
     } from "$lib/stores";
+    import { onMount } from "svelte";
     import GifControls from "../molecules/GifControls.svelte";
     import PreviewOverlay from "./PreviewOverlay.svelte";
     import PreviewSideBySide from "./PreviewSideBySide.svelte";
@@ -21,7 +23,20 @@
     let ViewComponent = $derived(VIEWS[$viewMode as keyof typeof VIEWS]);
 
     let dragover = $state(false);
+    let editorActive = $state(false);
     let fileInput: HTMLInputElement;
+
+    onMount(() => {
+        function handleKeydown(e: KeyboardEvent) {
+            if (!editorActive || !e.ctrlKey || e.key !== "0") return;
+
+            e.preventDefault();
+            previewZoom.set(1);
+        }
+
+        window.addEventListener("keydown", handleKeydown);
+        return () => window.removeEventListener("keydown", handleKeydown);
+    });
 
     function handleDrop(e: DragEvent) {
         e.preventDefault();
@@ -59,6 +74,16 @@
 
     function openFilePicker() {
         if ($wasmReady) fileInput.click();
+    }
+
+    function handleWheel(e: WheelEvent) {
+        if (!e.ctrlKey || !$showResult) return;
+
+        e.preventDefault();
+        const direction = e.deltaY > 0 ? -1 : 1;
+        previewZoom.set(
+            Math.min(10, Math.max(0.2, $previewZoom + direction * 0.1)),
+        );
     }
 </script>
 
@@ -99,7 +124,14 @@
             <span>{$errorMessage}</span>
         </div>
     {:else}
-        <div class="preview__content">
+        <div
+            class="preview__content"
+            role="region"
+            aria-label="Preview editor"
+            onwheel={handleWheel}
+            onmouseenter={() => (editorActive = true)}
+            onmouseleave={() => (editorActive = false)}
+        >
             <ViewComponent />
         </div>
 

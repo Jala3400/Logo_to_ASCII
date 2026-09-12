@@ -148,7 +148,7 @@ Other important arguments are:
   
   ```txt
   Characters:  .·'qpbd8
-  Char size: 8x16, Line gap: 0
+  Font size: 8x16, Line gap: 0
   Block size: 8x16
   Original dimensions 1920x1600
   Image dimensions: 640x533

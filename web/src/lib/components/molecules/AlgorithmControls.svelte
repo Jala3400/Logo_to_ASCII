@@ -11,7 +11,7 @@
         { value: "min_diff_sq", label: "Min Difference Squared" },
         { value: "gradient", label: "Gradient" },
         { value: "corr", label: "Correlation" },
-        { value: "ncc", label: "NCC" },
+        { value: "cos", label: "Cosine Similarity" },
     ];
 
     const formatOptions = [

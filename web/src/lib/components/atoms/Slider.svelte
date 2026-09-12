@@ -57,7 +57,6 @@
     class="slider"
     class:slider--disabled={disabled}
     class:slider--compact={compact}
-    onwheel={handleWheel}
 >
     <div class="slider__header">
         {#if label}
@@ -73,6 +72,7 @@
             {value}
             {disabled}
             oninput={handleInput}
+            onwheel={handleWheel}
         />
     </div>
 
