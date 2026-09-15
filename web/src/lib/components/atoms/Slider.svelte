@@ -29,28 +29,6 @@
             oninput?.(value);
         }
     }
-
-    function handleWheel(e: WheelEvent) {
-        if (disabled) return;
-
-        // Determine if we are at the boundaries to allow page scroll if not adjusting
-        const isAtMax = value >= max && e.deltaY < 0;
-        const isAtMin = value <= min && e.deltaY > 0;
-
-        if (!isAtMax && !isAtMin) {
-            e.preventDefault();
-            const direction = e.deltaY > 0 ? -1 : 1;
-            const newValue = Math.min(
-                max,
-                Math.max(min, value + direction * step),
-            );
-
-            // Correct floating point precision issues
-            const decimals = step.toString().split(".")[1]?.length || 0;
-            value = parseFloat(newValue.toFixed(decimals));
-            oninput?.(value);
-        }
-    }
 </script>
 
 <label
@@ -72,7 +50,6 @@
             {value}
             {disabled}
             oninput={handleInput}
-            onwheel={handleWheel}
         />
     </div>
 
