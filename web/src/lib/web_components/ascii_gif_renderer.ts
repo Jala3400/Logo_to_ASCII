@@ -114,6 +114,9 @@ class AsciiPlayer extends HTMLElement implements AsciiPlayerElement {
           line-height: inherit;
           background: none;
           border: none;
+          /* The content is replaced on every frame, so it cannot be the target of a drop:
+             if it is removed before the file is dropped, the page does not receive the event */
+          pointer-events: none;
         }
       </style>
       <pre part="pre"></pre>
