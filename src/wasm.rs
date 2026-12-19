@@ -61,7 +61,7 @@ pub fn convert_image(image_bytes: &[u8], config: JsValue) -> Result<ConvertImage
         .to_rgba8();
 
     let (ascii, processed_img) =
-        process_image(img, cfg, &font).map_err(|e| JsValue::from_str(&e.to_string()))?;
+        process_image(img, None, cfg, &font).map_err(|e| JsValue::from_str(&e.to_string()))?;
 
     let mut png_bytes: Vec<u8> = Vec::new();
     processed_img
@@ -198,8 +198,8 @@ pub fn convert_gif(gif_bytes: &[u8], config: JsValue) -> Result<ConvertGifResult
         })
         .collect();
 
-    let processed =
-        process_gif(raw_frames, &cfg, &font).map_err(|e| JsValue::from_str(&e.to_string()))?;
+    let processed = process_gif(raw_frames, None, &cfg, &font)
+        .map_err(|e| JsValue::from_str(&e.to_string()))?;
 
     let font_label = cfg
         .font_name

@@ -6,7 +6,6 @@ pub mod wasm;
 
 use image::RgbaImage;
 use rayon::prelude::*;
-use std::num::NonZeroU32;
 
 use crate::{
     core::{config::ImageConfig, errors::L2aError, types::FontBitmap},
@@ -16,37 +15,53 @@ use crate::{
     },
 };
 
-/// Internal pipeline: runs all image processing steps given a pre-built font.
+/// Converts an image to ASCII art given a pre-built font.
+///
+/// The colors are taken from the texture, which is scaled to cover the whole image.
+/// Without a texture, they are the ones of the processed image.
 pub fn process_image(
+    img: RgbaImage,
+    texture: Option<&RgbaImage>,
+    cfg: ImageConfig,
+    font: &FontBitmap,
+) -> Result<(String, RgbaImage), L2aError> {
+    // The texture is only used to print the colors
+    let texture = match texture {
+        Some(t) if cfg.print_color => {
+            Some(image_ops::fit_texture(t, img.dimensions(), &cfg, font)?)
+        }
+        _ => None,
+    };
+
+    process_frame(img, texture.as_ref(), cfg, font)
+}
+
+/// Internal pipeline: runs all image processing steps.
+/// The texture has to be already fitted to the image (see [`image_ops::fit_texture`]).
+fn process_frame(
     mut img: RgbaImage,
+    texture: Option<&RgbaImage>,
     mut cfg: ImageConfig,
     font: &FontBitmap,
 ) -> Result<(String, RgbaImage), L2aError> {
     use image_ops::{
-        add_padding, borders_image, bw_filter, center_image, grayscale, negative, resize, saturate,
-        treat_transparent,
+        add_padding, borders_image, bw_filter, center_image, get_target_size, grayscale, negative,
+        resize, saturate, treat_transparent,
     };
 
     if font.data.is_empty() {
         return Err(L2aError::NoCharacters);
     }
 
-    // Resolve character-based dimensions to pixels now that we know the font metrics.
-    if let Some(w_nz) = cfg.width_in_chars {
-        cfg.width_in_pixels = NonZeroU32::new(w_nz.get() * font.width as u32);
-    }
-    if let Some(h_nz) = cfg.height_in_chars {
-        cfg.height_in_pixels = NonZeroU32::new(h_nz.get() * font.vertical_step as u32);
-    }
-
     // Resize the image (the first thing to do so everything else is with the right dimensions)
-    if cfg.height_in_pixels.is_some() || cfg.width_in_pixels.is_some() {
-        resize(&mut img, &mut cfg);
+    let target_size = get_target_size(img.dimensions(), &cfg, font);
+    if target_size != img.dimensions() {
+        resize(&mut img, target_size, &cfg);
     }
 
     // Adjust padding to center the image (after resizing, so it is centered with the final size)
     if cfg.center {
-        center_image(&img, &mut cfg, &font);
+        center_image(img.dimensions(), &mut cfg, &font);
     }
 
     // Apply the padding (after resizing) (before borders so borders are included in the padding)
@@ -87,20 +102,32 @@ pub fn process_image(
         bw_filter(&mut img, &cfg);
     }
 
-    let ascii = proc_image::convert_image(&img, &font, &cfg);
+    let ascii = proc_image::convert_image(&img, texture.unwrap_or(&img), &font, &cfg);
     Ok((ascii, img))
 }
 
-/// Pocess all composited frames in parallel.
+/// Process all composited frames in parallel.
+///
+/// All the frames share the same texture (see [`process_image`]).
 pub fn process_gif(
     frames: Vec<RawGifFrame>,
+    texture: Option<&RgbaImage>,
     config: &ImageConfig,
     font: &FontBitmap,
 ) -> Result<Vec<ProcessedGifFrame>, L2aError> {
+    // Composited frames have the same size, so the texture only needs to be fitted once
+    let img_size = frames.first().map(|f| f.image.dimensions());
+    let texture = match (texture, img_size) {
+        (Some(t), Some(size)) if config.print_color => {
+            Some(image_ops::fit_texture(t, size, config, font)?)
+        }
+        _ => None,
+    };
+
     frames
         .into_par_iter()
         .map(|f| {
-            let (ascii, image) = process_image(f.image, config.clone(), font)?;
+            let (ascii, image) = process_frame(f.image, texture.as_ref(), config.clone(), font)?;
             Ok(ProcessedGifFrame {
                 ascii,
                 image,
