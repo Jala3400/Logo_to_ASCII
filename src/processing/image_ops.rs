@@ -9,22 +9,26 @@ use crate::{
         hue_difference,
     },
 };
-use image::{imageops, EncodableLayout, RgbaImage};
-use std::num::NonZeroU32;
+use image::{imageops, DynamicImage, EncodableLayout, RgbaImage};
 
-// Resizes an image
-pub fn resize(img: &mut RgbaImage, config: &mut ImageConfig) {
-    let (orig_width, orig_height) = img.dimensions();
+// Calculates the size an image will have after resizing it
+// If only one dimension is specified, the other one keeps the proportions
+pub fn get_target_size(
+    (orig_width, orig_height): (u32, u32),
+    config: &ImageConfig,
+    font: &FontBitmap,
+) -> (u32, u32) {
+    // The dimensions in characters have priority over the ones in pixels
+    let width = config
+        .width_in_chars
+        .map(|w| w.get() * font.width as u32)
+        .or(config.width_in_pixels.map(|w| w.get()));
+    let height = config
+        .height_in_chars
+        .map(|h| h.get() * font.vertical_step as u32)
+        .or(config.height_in_pixels.map(|h| h.get()));
 
-    if config.verbose {
-        println!("Original dimensions {}x{}", orig_width, orig_height);
-    }
-
-    // Calculate dimensions once upfront
-    let (target_width, target_height) = match (
-        config.width_in_pixels.map(|nz| nz.get()),
-        config.height_in_pixels.map(|nz| nz.get()),
-    ) {
+    match (width, height) {
         (None, Some(h)) => {
             let ratio = h as f32 / orig_height as f32;
             ((orig_width as f32 * ratio) as u32, h)
@@ -35,22 +39,24 @@ pub fn resize(img: &mut RgbaImage, config: &mut ImageConfig) {
         }
         (Some(w), Some(h)) => (w, h),
         (None, None) => (orig_width, orig_height),
-    };
-
-    config.width_in_pixels = NonZeroU32::new(target_width);
-    config.height_in_pixels = NonZeroU32::new(target_height);
-
-    // Resize the image
-    *img = imageops::resize(
-        img,
-        target_width,
-        target_height,
-        imageops::FilterType::CatmullRom,
-    );
+    }
 }
 
-pub fn center_image(img: &RgbaImage, config: &mut ImageConfig, font: &FontBitmap) {
-    let (img_width, img_height) = img.dimensions();
+// Resizes an image to the given size
+pub fn resize(img: &mut RgbaImage, (width, height): (u32, u32), config: &ImageConfig) {
+    if config.verbose {
+        println!("Original dimensions {}x{}", img.width(), img.height());
+    }
+
+    *img = imageops::resize(img, width, height, imageops::FilterType::CatmullRom);
+}
+
+// Adjusts the padding to center an image of the given size
+pub fn center_image(
+    (img_width, img_height): (u32, u32),
+    config: &mut ImageConfig,
+    font: &FontBitmap,
+) {
     let num_blocks_x = ((img_width as usize + font.width - 1) / font.width) as u32;
     let num_blocks_y = ((img_height as usize + font.vertical_step - 1) / font.vertical_step) as u32;
     let target_width = num_blocks_x * font.width as u32;
@@ -93,6 +99,38 @@ pub fn add_padding(img: &mut RgbaImage, config: &ImageConfig) -> Result<(), L2aE
     }
 
     Ok(())
+}
+
+// Fits a texture to an image, given the original size of the image (before resizing it)
+// The result has the same size as the image once it is resized and padded
+pub fn fit_texture(
+    texture: &RgbaImage,
+    img_size: (u32, u32),
+    config: &ImageConfig,
+    font: &FontBitmap,
+) -> Result<RgbaImage, L2aError> {
+    // The messages are already printed when processing the image
+    let mut config = ImageConfig {
+        verbose: false,
+        ..config.clone()
+    };
+
+    let (width, height) = get_target_size(img_size, &config, font);
+
+    // Cover the whole image keeping the proportions of the texture, and crop the excess from the center
+    let mut fitted = DynamicImage::ImageRgba8(texture.clone())
+        .resize_to_fill(width, height, imageops::FilterType::CatmullRom)
+        .into_rgba8();
+
+    // Apply the same padding as the image
+    if config.center {
+        center_image((width, height), &mut config, font);
+    }
+    add_padding(&mut fitted, &config)?;
+
+    treat_transparent(&mut fitted, &config);
+
+    Ok(fitted)
 }
 
 // Saturates an image

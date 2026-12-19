@@ -66,7 +66,7 @@ fn process_gif_file(
 ) -> Result<(), L2aError> {
     let file = std::fs::File::open(path)?;
     let raw_frames = composite_gif_frames(file)?;
-    let processed = process_gif(raw_frames, &config, font_bitmap)?;
+    let processed = process_gif(raw_frames, None, &config, font_bitmap)?;
 
     let font_label = config
         .font_name
@@ -128,7 +128,7 @@ fn process_image_file(
 ) -> Result<(), L2aError> {
     // Load the image only when it is not a GIF
     let img = image::open(path)?.to_rgba8();
-    let (ascii, processed_img) = process_image(img, config, font_bitmap)?;
+    let (ascii, processed_img) = process_image(img, None, config, font_bitmap)?;
 
     // Print the ASCII art
     print!("{}", ascii);
