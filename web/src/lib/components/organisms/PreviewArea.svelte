@@ -94,6 +94,13 @@
     ondragover={handleDragOver}
     ondragleave={handleDragLeave}
 >
+    {#if $errorMessage}
+        <div class="preview__error">
+            <span>⚠️</span>
+            <span>{$errorMessage}</span>
+        </div>
+    {/if}
+
     {#if !$wasmReady}
         <div class="preview__empty">
             <span class="preview__spinner">⏳</span>
@@ -117,11 +124,6 @@
             <span class="preview__empty-icon">🖼️</span>
             <p class="preview__empty-title">Drop an image/gif here</p>
             <p class="preview__empty-hint">or click to browse</p>
-        </div>
-    {:else if $errorMessage}
-        <div class="preview__error">
-            <span>⚠️</span>
-            <span>{$errorMessage}</span>
         </div>
     {:else}
         <div

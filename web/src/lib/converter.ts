@@ -57,12 +57,18 @@ export async function initialize(): Promise<void> {
 }
 
 export function loadFile(file: File): void {
+    // Dropped files can be of any type
+    if (!file.type.startsWith("image/")) {
+        errorMessage.set(`'${file.name}' is not an image`);
+        return;
+    }
+
     isConverting.set(true);
     errorMessage.set(null);
 
     if (file.type === "image/gif") {
         loadGif(file);
-    } else if (file.type.startsWith("image/")) {
+    } else {
         loadImage(file);
     }
 }
