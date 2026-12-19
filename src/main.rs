@@ -5,7 +5,8 @@ use cli::args::Args;
 use enable_ansi_support::enable_ansi_support;
 use image::{
     codecs::gif::{GifEncoder, Repeat},
-    Frame,
+    io::Reader as ImageReader,
+    DynamicImage, Frame, ImageError, RgbaImage,
 };
 use logo_to_ascii::{
     core::{
@@ -59,6 +60,24 @@ fn run() -> Result<(), L2aError> {
     Ok(())
 }
 
+/// Opens an image. If it fails, the error says which file could not be opened.
+fn open_image(path: &str) -> Result<RgbaImage, L2aError> {
+    match decode_image(path) {
+        Ok(img) => Ok(img.to_rgba8()),
+        Err(source) => Err(L2aError::OpenImage {
+            path: path.to_string(),
+            source,
+        }),
+    }
+}
+
+/// Decodes an image looking at the content of the file, because its extension could be wrong.
+fn decode_image(path: &str) -> Result<DynamicImage, ImageError> {
+    let reader = ImageReader::open(path)?;
+    let reader = reader.with_guessed_format()?;
+    reader.decode()
+}
+
 fn process_gif_file(
     path: &str,
     texture_path: Option<String>,
@@ -69,7 +88,7 @@ fn process_gif_file(
     let file = std::fs::File::open(path)?;
     let raw_frames = composite_gif_frames(file)?;
     let texture = match texture_path {
-        Some(texture_path) => Some(image::open(texture_path)?.to_rgba8()),
+        Some(texture_path) => Some(open_image(&texture_path)?),
         None => None,
     };
     let processed = process_gif(raw_frames, texture.as_ref(), &config, font_bitmap)?;
@@ -134,9 +153,9 @@ fn process_image_file(
     font_bitmap: &FontBitmap,
 ) -> Result<(), L2aError> {
     // Load the image only when it is not a GIF
-    let img = image::open(path)?.to_rgba8();
+    let img = open_image(path)?;
     let texture = match texture_path {
-        Some(texture_path) => Some(image::open(texture_path)?.to_rgba8()),
+        Some(texture_path) => Some(open_image(&texture_path)?),
         None => None,
     };
     let (ascii, processed_img) = process_image(img, texture.as_ref(), config, font_bitmap)?;
