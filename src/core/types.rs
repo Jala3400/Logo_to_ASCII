@@ -22,41 +22,51 @@ pub struct GifFrame {
 
 /// A structure representing a bitmap font, containing character information
 ///
-/// The font bitmap stores character data in a vector, ordered by their minimum
-/// pixel value from highest to lowest. This ordering is crucial for the
-/// ASCII art generation process.
+/// The font bitmap stores character data in a vector, ordered by average
+/// brightness from lowest to highest. This ordering is crucial for the
+/// ASCII art generation process: the matching algorithms take the first
+/// character as the darkest and the last one as the brightest.
 ///
 /// # Fields
 ///
 /// * `data` - A vector of character information entries ([`CharInfo`]),
-///            ordered by minimum pixel value in descending order
+///            ordered by `avg_brightness` in ascending order
 /// * `width` - The width of each character cell in pixels
 /// * `height` - The height of each character cell in pixels
+/// * `vertical_step` - The distance in pixels between the start of two consecutive
+///                     rows of characters (`height` plus the line gap of the font)
 pub struct FontBitmap {
-    pub data: Vec<CharInfo>, // It is ordered by the min value, from highest to lowest
+    pub data: Vec<CharInfo>, // It is ordered by avg_brightness, from lowest to highest
     pub width: usize,
     pub height: usize,
     pub vertical_step: usize,
 }
 
-/// Inserts a character information into the bitmap in ascending order based on minimum value.
-///
-/// The character is inserted at the position where its minimum value fits in the ordered sequence.
-/// If multiple characters have the same minimum value, the new character is inserted after them.
-///
-/// # Arguments
-///
-/// * `char_info` - The character information to be inserted into the bitmap
 impl FontBitmap {
+    /// Inserts a character information into the bitmap in ascending order based on average brightness.
+    ///
+    /// The character is inserted at the position where its average brightness fits in the ordered sequence.
+    /// If other characters have the same average brightness, the new character is inserted before them.
+    /// If the character is already in the bitmap, it is not inserted again.
+    ///
+    /// # Arguments
+    ///
+    /// * `char_info` - The character information to be inserted into the bitmap
     pub fn insert_ord(&mut self, char_info: CharInfo) {
         let mut i = 0;
         while i < self.data.len() && self.data[i].avg_brightness < char_info.avg_brightness {
             i += 1;
         }
 
-        // If the character already exists, do not insert it again
-        if i < self.data.len() && self.data[i].char == char_info.char {
-            return;
+        // If the character already exists, do not insert it again.
+        // A character always has the same brightness, so it can only be among the tied ones.
+        for tied in &self.data[i..] {
+            if tied.avg_brightness != char_info.avg_brightness {
+                break;
+            }
+            if tied.char == char_info.char {
+                return;
+            }
         }
 
         self.data.insert(i, char_info);
