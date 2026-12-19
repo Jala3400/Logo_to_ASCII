@@ -173,6 +173,25 @@ fn test_padding_both_and_separated() {
     assert_eq!(stdout1.trim(), stdout2.trim());
 }
 
+// '[' and ']' have the same average brightness in the default font
+#[test]
+fn test_repeated_chars_with_same_brightness() {
+    let output = Command::new("cargo")
+        .arg("run")
+        .arg("--")
+        .arg("./images/sources/Cross_Calatrava.png")
+        .arg("--chars")
+        .arg("[][][] ")
+        .arg("--verbose")
+        .output()
+        .expect("Failed to execute command");
+
+    assert!(output.status.success());
+    let stdout = String::from_utf8_lossy(&output.stdout);
+
+    assert_eq!(stdout.lines().next(), Some("Characters:  ]["));
+}
+
 #[test]
 fn test_padding_transparent() {
     let output = Command::new("cargo")
