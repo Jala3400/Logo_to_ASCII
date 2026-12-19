@@ -87,7 +87,7 @@ pub fn process_image(
         bw_filter(&mut img, &cfg);
     }
 
-    let ascii = proc_image::convert_image(&img, &font, &cfg);
+    let ascii = proc_image::convert_image(&img, &img, &font, &cfg);
     Ok((ascii, img))
 }
 

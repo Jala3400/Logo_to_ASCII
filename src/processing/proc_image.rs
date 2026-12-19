@@ -108,7 +108,14 @@ fn close_string(result: &mut String, config: &ImageConfig) {
 }
 
 // Converts an image to ASCII art
-pub fn convert_image(img: &RgbaImage, font: &FontBitmap, config: &ImageConfig) -> String {
+// The characters are chosen with the image, and their colors are taken from the texture.
+// The texture must be at least as big as the image (it can be the image itself).
+pub fn convert_image(
+    img: &RgbaImage,
+    texture: &RgbaImage,
+    font: &FontBitmap,
+    config: &ImageConfig,
+) -> String {
     let conversion_info = get_conversion_info(img, font, config);
 
     let mut result = get_starting_string(
@@ -117,7 +124,7 @@ pub fn convert_image(img: &RgbaImage, font: &FontBitmap, config: &ImageConfig) -
         config,
     );
 
-    process_image_blocks(img, font, &conversion_info, config, &mut result);
+    process_image_blocks(img, texture, font, &conversion_info, config, &mut result);
 
     // Closing
     close_string(&mut result, config);
@@ -128,6 +135,7 @@ pub fn convert_image(img: &RgbaImage, font: &FontBitmap, config: &ImageConfig) -
 #[inline]
 fn process_image_blocks(
     img: &RgbaImage,
+    texture: &RgbaImage,
     font: &FontBitmap,
     conversion_info: &ConversionInfo,
     config: &ImageConfig,
@@ -148,6 +156,7 @@ fn process_image_blocks(
             for x in 0..conversion_info.num_blocks_x {
                 process_block_pixels(
                     img,
+                    texture,
                     font,
                     x,
                     y,
@@ -201,6 +210,7 @@ fn get_outbound_pixel(config: &ImageConfig) -> OutboundPixel {
 #[inline]
 fn process_block_pixels(
     img: &RgbaImage,
+    texture: &RgbaImage,
     font: &FontBitmap,
     x: usize,
     y: usize,
@@ -231,7 +241,8 @@ fn process_block_pixels(
                 block[cords_block] = brightness;
 
                 if let Some(color_block) = color_block {
-                    color_block[cords_block] = (pixel[0], pixel[1], pixel[2]);
+                    let color = texture.get_pixel(ix as u32, iy as u32);
+                    color_block[cords_block] = (color[0], color[1], color[2]);
                 }
 
                 if brightness > -config.midpoint_brightness {
