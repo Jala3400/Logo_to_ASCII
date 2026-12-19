@@ -1,4 +1,4 @@
-import type { GifFrameOutput } from "$lib/wasm";
+import type { GifFrameOutput } from "$lib/web_components/gif_player";
 import { applyPalette, GIFEncoder, quantize } from "gifenc";
 
 export async function makeGif(frames: GifFrameOutput[]): Promise<Blob> {
