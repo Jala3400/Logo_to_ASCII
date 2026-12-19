@@ -91,8 +91,9 @@ pub fn add_padding(img: &mut RgbaImage, config: &ImageConfig) -> Result<(), L2aE
             .copy_from_slice(&original_bytes[src_start..src_end]);
     }
 
-    *img = image::RgbaImage::from_raw(new_width, new_height, new_bytes)
-        .ok_or(L2aError::Font("Failed to create padding image".to_string()))?;
+    *img = image::RgbaImage::from_raw(new_width, new_height, new_bytes).ok_or(L2aError::Other(
+        "Failed to create padding image".to_string(),
+    ))?;
 
     if config.verbose {
         println!("Applied padding of {}x{}", padding_x, padding_y);
