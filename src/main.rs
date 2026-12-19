@@ -38,6 +38,7 @@ fn run() -> Result<(), L2aError> {
     // Extract CLI-only fields before consuming args
     let path = args.image_path.clone();
     let output = args.output.clone();
+    let texture_path = args.texture.clone();
 
     // Convert CLI args into the core config and run the pipeline
     let config = ImageConfig::from(args);
@@ -50,9 +51,9 @@ fn run() -> Result<(), L2aError> {
         .unwrap_or(false);
 
     if is_gif {
-        process_gif_file(&path, output, config, &font_bitmap)?;
+        process_gif_file(&path, texture_path, output, config, &font_bitmap)?;
     } else {
-        process_image_file(&path, output, config, &font_bitmap)?;
+        process_image_file(&path, texture_path, output, config, &font_bitmap)?;
     }
 
     Ok(())
@@ -60,13 +61,18 @@ fn run() -> Result<(), L2aError> {
 
 fn process_gif_file(
     path: &str,
+    texture_path: Option<String>,
     output: Option<String>,
     config: ImageConfig,
     font_bitmap: &FontBitmap,
 ) -> Result<(), L2aError> {
     let file = std::fs::File::open(path)?;
     let raw_frames = composite_gif_frames(file)?;
-    let processed = process_gif(raw_frames, None, &config, font_bitmap)?;
+    let texture = match texture_path {
+        Some(texture_path) => Some(image::open(texture_path)?.to_rgba8()),
+        None => None,
+    };
+    let processed = process_gif(raw_frames, texture.as_ref(), &config, font_bitmap)?;
 
     let font_label = config
         .font_name
@@ -122,13 +128,18 @@ fn process_gif_file(
 
 fn process_image_file(
     path: &str,
+    texture_path: Option<String>,
     output: Option<String>,
     config: ImageConfig,
     font_bitmap: &FontBitmap,
 ) -> Result<(), L2aError> {
     // Load the image only when it is not a GIF
     let img = image::open(path)?.to_rgba8();
-    let (ascii, processed_img) = process_image(img, None, config, font_bitmap)?;
+    let texture = match texture_path {
+        Some(texture_path) => Some(image::open(texture_path)?.to_rgba8()),
+        None => None,
+    };
+    let (ascii, processed_img) = process_image(img, texture.as_ref(), config, font_bitmap)?;
 
     // Print the ASCII art
     print!("{}", ascii);

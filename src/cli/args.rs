@@ -193,6 +193,15 @@ pub struct Args {
     )]
     pub print_color: bool,
 
+    /// Path of the image to take the colors from. It is scaled to cover the whole image (requires `--print-color`)
+    #[arg(
+        short = 'T',
+        long,
+        requires = "print_color",
+        help_heading = "Borders and Colors"
+    )]
+    pub texture: Option<String>,
+
     /// Draws borders on the image according to the specified policy. You can specify multiple policies.
     #[arg(short, long = "borders", num_args = 1.., value_delimiter = ',', value_enum, help_heading = "Borders and Colors")]
     pub border_criteria: Option<Vec<BorderCriteria>>,
