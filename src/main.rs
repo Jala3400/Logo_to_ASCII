@@ -6,7 +6,7 @@ use enable_ansi_support::enable_ansi_support;
 use image::{
     codecs::gif::{GifEncoder, Repeat},
     io::Reader as ImageReader,
-    Delay, DynamicImage, Frame, ImageError, ImageFormat, RgbaImage,
+    DynamicImage, Frame, ImageError, RgbaImage,
 };
 use logo_to_ascii::{
     core::{
@@ -15,9 +15,10 @@ use logo_to_ascii::{
         types::{FontBitmap, GifFrame, GifOutput},
     },
     process_gif, process_image,
-    processing::gif_ops::{composite_gif_frames, RawGifFrame},
+    processing::gif_ops::{composite_gif_frames, decode_gif_texture, RawGifFrame},
     text::font,
 };
+use std::{fs::File, io::BufReader};
 
 fn main() {
     if let Err(e) = run() {
@@ -80,31 +81,18 @@ fn decode_image(path: &str) -> Result<DynamicImage, ImageError> {
 
 /// Opens the texture of a GIF, which can be another GIF or a still image.
 fn open_gif_texture(path: &str) -> Result<Vec<RawGifFrame>, L2aError> {
-    match decode_gif_texture(path) {
+    let frames = match File::open(path) {
+        Ok(file) => decode_gif_texture(BufReader::new(file)),
+        Err(e) => Err(ImageError::IoError(e)),
+    };
+
+    match frames {
         Ok(frames) => Ok(frames),
         Err(source) => Err(L2aError::OpenImage {
             path: path.to_string(),
             source,
         }),
     }
-}
-
-/// Decodes all the frames of a texture. Like [`decode_image`], it looks at the content of the file.
-fn decode_gif_texture(path: &str) -> Result<Vec<RawGifFrame>, ImageError> {
-    let reader = ImageReader::open(path)?;
-    let reader = reader.with_guessed_format()?;
-
-    if reader.format() == Some(ImageFormat::Gif) {
-        return composite_gif_frames(reader.into_inner());
-    }
-
-    // A still image is like a GIF with a single frame, so its delay does not matter
-    let image = reader.decode()?.to_rgba8();
-    Ok(vec![RawGifFrame {
-        image,
-        delay_ms: 0,
-        delay: Delay::from_numer_denom_ms(0, 1),
-    }])
 }
 
 fn process_gif_file(

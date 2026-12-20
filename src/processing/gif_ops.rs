@@ -1,5 +1,8 @@
-use image::{codecs::gif::GifDecoder, AnimationDecoder, ImageDecoder, ImageError, RgbaImage};
-use std::io::Read;
+use image::{
+    codecs::gif::GifDecoder, io::Reader as ImageReader, AnimationDecoder, Delay, ImageDecoder,
+    ImageError, ImageFormat, RgbaImage,
+};
+use std::io::{BufRead, Read, Seek};
 
 /// A composited GIF frame ready for processing.
 /// `delay` is kept for lossless GIF re-encoding; `delay_ms` is for players.
@@ -62,6 +65,24 @@ pub fn composite_gif_frames<R: Read>(reader: R) -> Result<Vec<RawGifFrame>, Imag
     }
 
     Ok(frames)
+}
+
+/// Decodes all the frames of the texture of a GIF, which can be another GIF or a still image.
+/// The format is guessed from the content.
+pub fn decode_gif_texture<R: BufRead + Seek>(reader: R) -> Result<Vec<RawGifFrame>, ImageError> {
+    let reader = ImageReader::new(reader).with_guessed_format()?;
+
+    if reader.format() == Some(ImageFormat::Gif) {
+        return composite_gif_frames(reader.into_inner());
+    }
+
+    // A still image is like a GIF with a single frame, so its delay does not matter
+    let image = reader.decode()?.to_rgba8();
+    Ok(vec![RawGifFrame {
+        image,
+        delay_ms: 0,
+        delay: Delay::from_numer_denom_ms(0, 1),
+    }])
 }
 
 /// Plays a GIF and its texture at the same time, and returns the index of the
