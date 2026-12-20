@@ -78,7 +78,7 @@ Things the code relies on:
 - CLI images print ASCII to stdout. CLI GIFs print JSON (`GifOutput`: font, width, height, frames).
 - `--verbose` also prints to stdout, so it makes the GIF JSON invalid.
 - `-h` is `--height-chars`; help is only `--help`.
-- The texture is an argument of `process_image` and `process_gif`, not a field of `ImageConfig`. `--texture` is a path that only the CLI can open.
+- The texture is an argument of `process_image` and `process_gif`, not a field of `ImageConfig`. `--texture` is a path that only the CLI can open; the web passes the bytes of the file. For a still image, only the first frame of a GIF texture is used.
 
 ## Web app
 
@@ -87,6 +87,7 @@ SvelteKit with Svelte 5 runes, prerendered by `adapter-static` with SSR off. Sha
 - `lib/wasm.ts`: `L2aConfig`, `DEFAULT_CONFIG`, and wrappers around the WASM functions. Import alias: `$wasm`.
 - `lib/stores.ts`: all shared state.
 - `lib/converter.ts`: file loading, debounced conversion (150 ms), blob URL cleanup. Controls should change settings through `updateConfig(key, value)`, which also triggers a conversion.
+- The texture is not part of `L2aConfig`: `textureSource` and `textureFile` are stores, and `converter.ts` chooses the bytes to send. It recognises a broken texture by the start of the error in `wasm.rs` ("Failed to open the texture"), so change both together.
 - `lib/components/`: atomic design (`atoms`, `molecules`, `organisms`).
 - `lib/web_components/`: framework-free `<ascii-player>` and `<gif-player>`. The ASCII player is the clock: GIF players follow its `ascii-frame` events.
 - `styles/global.css`: design tokens. Use these variables instead of hard-coded colours and spacing.

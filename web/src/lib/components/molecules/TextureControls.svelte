@@ -53,7 +53,7 @@
     ondragleave={handleDragLeave}
 >
     <Select
-        label="Colors from"
+        label="Texture"
         value={$textureSource}
         options={sourceOptions}
         onchange={(v) => setTextureSource(v as TextureSource)}
