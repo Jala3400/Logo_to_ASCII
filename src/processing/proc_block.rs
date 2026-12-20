@@ -1,27 +1,36 @@
 use crate::core::types::{Algorithm, CharInfo, FontBitmap};
 
 // Matches a block of pixels with a character
-// The number of bright pixels is not used yet. It is kept for future optimizations
 pub fn match_block_with_char<'a>(
     block: &[f32],
     font: &'a FontBitmap,
-    _bright_pixels: usize,
+    bright_pixels: usize,
     full_pixels: usize,
     algorithm: &Algorithm,
 ) -> &'a CharInfo {
     match algorithm {
-        Algorithm::DotProd => dot_prod(block, font, full_pixels),
+        Algorithm::DotProd => dot_prod(block, font, bright_pixels, full_pixels),
         Algorithm::MinDiff => min_diff(block, font),
         Algorithm::MinDiffSq => min_diff_sq(block, font),
         Algorithm::Gradient => gradient(block, font),
         Algorithm::Correlation => correlation(block, font),
-        Algorithm::Cos => cosine_similarity(block, font),
+        Algorithm::Cos => cosine_similarity(block, font, bright_pixels, full_pixels),
     }
 }
 
 /// Dot Product algorithm for matching a block of pixels with a character
 /// Custom algorithm that multiplies the brightness values of the block and the character
-fn dot_prod<'a>(block: &[f32], font: &'a FontBitmap, full_pixels: usize) -> &'a CharInfo {
+fn dot_prod<'a>(
+    block: &[f32],
+    font: &'a FontBitmap,
+    bright_pixels: usize,
+    full_pixels: usize,
+) -> &'a CharInfo {
+    // If the block is completely dark, return the darkest character
+    if bright_pixels == 0 {
+        return &font.data[0];
+    }
+
     // If the block is full, return the fullest character
     if full_pixels == block.len() {
         return &font.data[font.data.len() - 1];
@@ -135,7 +144,23 @@ fn correlation<'a>(block: &[f32], font: &'a FontBitmap) -> &'a CharInfo {
 
 /// Cosine Similarity algorithm for matching a block of pixels with a character
 /// Different from correlation as it takes into account the brightness level, not only the pattern structure
-fn cosine_similarity<'a>(block: &[f32], font: &'a FontBitmap) -> &'a CharInfo {
+fn cosine_similarity<'a>(
+    block: &[f32],
+    font: &'a FontBitmap,
+    bright_pixels: usize,
+    full_pixels: usize,
+) -> &'a CharInfo {
+    // If the block is completely dark, the space is a perfect match.
+    // Without a space, the darkest character is not always the most similar one
+    if bright_pixels == 0 && font.data[0].char == ' ' {
+        return &font.data[0];
+    }
+
+    // If the block is full, return the fullest character
+    if full_pixels == block.len() {
+        return &font.data[font.data.len() - 1];
+    }
+
     let mut best_match = &font.data[0];
     let mut best_sim = f32::MIN;
     let cell_size = font.cell_size();
