@@ -1,15 +1,16 @@
 use crate::core::types::{Algorithm, CharInfo, FontBitmap};
 
 // Matches a block of pixels with a character
+// The number of bright pixels is not used yet. It is kept for future optimizations
 pub fn match_block_with_char<'a>(
     block: &[f32],
     font: &'a FontBitmap,
-    bright_pixels: usize,
+    _bright_pixels: usize,
     full_pixels: usize,
     algorithm: &Algorithm,
 ) -> &'a CharInfo {
     match algorithm {
-        Algorithm::DotProd => dot_prod(block, font, bright_pixels, full_pixels),
+        Algorithm::DotProd => dot_prod(block, font, full_pixels),
         Algorithm::MinDiff => min_diff(block, font),
         Algorithm::MinDiffSq => min_diff_sq(block, font),
         Algorithm::Gradient => gradient(block, font),
@@ -20,12 +21,7 @@ pub fn match_block_with_char<'a>(
 
 /// Dot Product algorithm for matching a block of pixels with a character
 /// Custom algorithm that multiplies the brightness values of the block and the character
-fn dot_prod<'a>(
-    block: &[f32],
-    font: &'a FontBitmap,
-    bright_pixels: usize,
-    full_pixels: usize,
-) -> &'a CharInfo {
+fn dot_prod<'a>(block: &[f32], font: &'a FontBitmap, full_pixels: usize) -> &'a CharInfo {
     // If the block is full, return the fullest character
     if full_pixels == block.len() {
         return &font.data[font.data.len() - 1];
@@ -35,15 +31,7 @@ fn dot_prod<'a>(
     let mut best_match_value = f32::MIN;
     let cell_size = font.cell_size();
 
-    // Only take the possible characters if the first char is space
-    // If the first char is not space, there can be edge cases
-    let chars_to_check = if font.data[0].char == ' ' {
-        &font.data[..font.data.partition_point(|l| l.min <= bright_pixels)]
-    } else {
-        &font.data[..]
-    };
-
-    for char in chars_to_check {
+    for char in &font.data {
         let mut match_value = 0.0;
         for i in 0..cell_size {
             // Add the value of the pixel to the match value (the block brightness multiplied by the character's brightness in a given position)

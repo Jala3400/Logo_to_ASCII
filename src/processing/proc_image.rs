@@ -196,7 +196,7 @@ fn get_outbound_pixel(config: &ImageConfig) -> OutboundPixel {
 
     let brightness = calc_custom_brightness(&bg_pixel, config);
     let bright_pixel = (brightness > -config.midpoint_brightness) as usize;
-    let full_pixel = (brightness >= 0.0) as usize;
+    let full_pixel = (brightness == 1.0 - config.midpoint_brightness) as usize;
 
     OutboundPixel {
         brightness,
