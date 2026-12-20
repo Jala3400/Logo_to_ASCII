@@ -118,11 +118,13 @@ export interface ConvertImageOutput {
 
 /**
  * Convert an image to ASCII art using the WASM module.
+ * The colors are taken from the texture, or from the processed image if it is null.
  * Returns the ASCII string and a blob URL for the processed image.
  */
 export async function convertImage(
     imageBytes: Uint8Array,
     config: Partial<L2aConfig>,
+    textureBytes: Uint8Array | null = null,
 ): Promise<ConvertImageOutput> {
     await initWasm();
 
@@ -136,7 +138,11 @@ export async function convertImage(
         }
     }
 
-    const result: ConvertImageResult = convert_image(imageBytes, cfg);
+    const result: ConvertImageResult = convert_image(
+        imageBytes,
+        cfg,
+        textureBytes,
+    );
 
     const ascii = result.ascii;
     const pngBytes = result.image_png;
@@ -157,11 +163,13 @@ export interface ConvertGifOutput {
 
 /**
  * Convert a GIF to ASCII art using the WASM module.
+ * The colors are taken from the texture, or from the processed GIF if it is null.
  * Returns the ASCII animation and blob URLs for the original and processed GIF frames.
  */
 export async function convertGif(
     gifBytes: Uint8Array,
     config: Partial<L2aConfig>,
+    textureBytes: Uint8Array | null = null,
 ): Promise<ConvertGifOutput> {
     await initWasm();
 
@@ -172,7 +180,7 @@ export async function convertGif(
         if (value !== null) cfg[key] = value;
     }
 
-    const result: ConvertGifResult = convert_gif(gifBytes, cfg);
+    const result: ConvertGifResult = convert_gif(gifBytes, cfg, textureBytes);
 
     const toFrameOutput = (frame: GifFrameInfo): GifFrameOutput => {
         const blob = new Blob([frame.png_bytes as any], { type: "image/png" });
