@@ -1,6 +1,7 @@
 use crate::{
     core::{
         config::ImageConfig,
+        errors::L2aError,
         types::{GifFrame, GifOutput},
     },
     process_gif, process_image,
@@ -184,7 +185,7 @@ pub fn convert_gif(gif_bytes: &[u8], config: JsValue) -> Result<ConvertGifResult
         font::build_font_bitmap(&font_obj, &cfg).map_err(|e| JsValue::from_str(&e.to_string()))?;
 
     let raw_frames = composite_gif_frames(std::io::Cursor::new(gif_bytes))
-        .map_err(|e| JsValue::from_str(&e.to_string()))?;
+        .map_err(|e| JsValue::from_str(&L2aError::from(e).to_string()))?;
 
     // Encode original frames in parallel — they're already composited
     let original_frames: Vec<GifFrameInfo> = raw_frames
