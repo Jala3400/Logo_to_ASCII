@@ -193,7 +193,7 @@ pub struct Args {
     )]
     pub print_color: bool,
 
-    /// Path of the image to take the colors from. It is scaled to cover the whole image (requires `--print-color`)
+    /// Path of the image to take the colors from. It is scaled to cover the whole image. GIFs can use another GIF (requires `--print-color`)
     #[arg(
         short = 'T',
         long,

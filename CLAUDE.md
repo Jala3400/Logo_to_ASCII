@@ -35,7 +35,7 @@ The Cargo package and binary are `l2a`; the library crate is `logo_to_ascii` (`u
 
 | Path | Role |
 | --- | --- |
-| `src/lib.rs` | `process_image` (ordered preprocessing + conversion) and `process_gif` (the same, per frame, in parallel) |
+| `src/lib.rs` | `process_image` and `process_gif` fit the texture and call the private `process_frame` (ordered preprocessing + conversion). GIF frames run in parallel; their texture is a list of frames too (one if it is a still image) |
 | `src/main.rs` | CLI entry: load font, choose image or GIF by file extension, print and save |
 | `src/cli/` | clap `Args` and `From<Args> for ImageConfig`. Belongs to the binary, not the library |
 | `src/core/config.rs` | `ImageConfig`, the single settings struct, and its defaults |
@@ -43,20 +43,20 @@ The Cargo package and binary are `l2a`; the library crate is `logo_to_ascii` (`u
 | `src/core/errors.rs` | `L2aError` |
 | `src/text/characters.rs` | Built-in character sets; `get_processed_chars` = (dicts or `chars`) + `add_chars` - `except` |
 | `src/text/font.rs` | Font loading and glyph rasterising into a `FontBitmap` |
-| `src/processing/image_ops.rs` | Preprocessing filters: resize, padding, borders, negative, etc. |
+| `src/processing/image_ops.rs` | Preprocessing filters: resize, padding, borders, negative, etc. Also `fit_texture` |
 | `src/processing/proc_image.rs` | Splits the image into blocks (rayon, one task per row) and writes ANSI or HTML |
 | `src/processing/proc_block.rs` | The matching algorithms and the colour choice for a block |
 | `src/processing/proc_pixel.rs` | Brightness, hue and alpha maths |
-| `src/processing/gif_ops.rs` | GIF decoding and compositing; sequential because frames can be partial updates |
+| `src/processing/gif_ops.rs` | GIF decoding and compositing; sequential because frames can be partial updates. `match_texture_frames` syncs a GIF with its texture by time |
 | `src/wasm.rs` | wasm-bindgen API: `convert_image`, `convert_gif`, `get_final_chars` |
 
 ## Conversion pipeline
 
 1. `build_font_bitmap` renders every character once at `font_size`.
-2. `process_image` applies, in this order: resize, center, padding, saturate, borders, flatten transparency (always), negative, grayscale, black and white.
-3. `convert_image` matches each block to a character.
+2. `process_frame` applies, in this order: resize, center, padding, saturate, borders, flatten transparency (always), negative, grayscale, black and white.
+3. `convert_image` matches each block to a character using the image, and takes the colours from the texture.
 
-The preprocessing order is deliberate; the comments in `process_image` explain each position. Do not reorder steps casually, because it changes the output.
+The preprocessing order is deliberate; the comments in `process_frame` explain each position. Do not reorder steps casually, because it changes the output.
 
 Things the code relies on:
 
@@ -65,6 +65,8 @@ Things the code relies on:
 - **`FontBitmap.data` is sorted by ascending `avg_brightness`.** `max_prod` and `gradient` read the first and last entries as darkest and brightest, and `max_prod` also prunes candidates with `partition_point` on `min` when the first character is a space.
 - **Blocks are `width` x `height` pixels but advance by `vertical_step`** (`height` + line gap). Use `vertical_step` for row counts and `height` for the pixels inside a cell.
 - **Fonts are assumed monospaced**; the cell width comes from `W`.
+- **The texture only gets the geometry, not the filters.** `fit_texture` scales it to cover the resized image, crops it from the centre, pads it and flattens its transparency. Without a texture, the processed image is its own texture.
+- `convert_image` needs a texture at least as big as the image, or it panics.
 - Blocks that run past the image edge are filled with `transparent_color`, negated if `negative` is set (`get_outbound_pixel`).
 
 `docs/how-it-works.md` explains the algorithms in depth.
@@ -76,6 +78,7 @@ Things the code relies on:
 - CLI images print ASCII to stdout. CLI GIFs print JSON (`GifOutput`: font, width, height, frames).
 - `--verbose` also prints to stdout, so it makes the GIF JSON invalid.
 - `-h` is `--height-chars`; help is only `--help`.
+- The texture is an argument of `process_image` and `process_gif`, not a field of `ImageConfig`. `--texture` is a path that only the CLI can open; the web passes the bytes of the file. For a still image, only the first frame of a GIF texture is used.
 
 ## Web app
 
@@ -84,6 +87,7 @@ SvelteKit with Svelte 5 runes, prerendered by `adapter-static` with SSR off. Sha
 - `lib/wasm.ts`: `L2aConfig`, `DEFAULT_CONFIG`, and wrappers around the WASM functions. Import alias: `$wasm`.
 - `lib/stores.ts`: all shared state.
 - `lib/converter.ts`: file loading, debounced conversion (150 ms), blob URL cleanup. Controls should change settings through `updateConfig(key, value)`, which also triggers a conversion.
+- The texture is not part of `L2aConfig`: `textureSource` and `textureFile` are stores, and `converter.ts` chooses the bytes to send. It recognises a broken texture by the start of the error in `wasm.rs` ("Failed to open the texture"), so change both together.
 - `lib/components/`: atomic design (`atoms`, `molecules`, `organisms`).
 - `lib/web_components/`: framework-free `<ascii-player>` and `<gif-player>`. The ASCII player is the clock: GIF players follow its `ascii-frame` events.
 - `styles/global.css`: design tokens. Use these variables instead of hard-coded colours and spacing.
@@ -116,7 +120,7 @@ All tests are integration tests in `tests/`. They run the CLI with `cargo run` a
 
 - Changing any verbose message, the default characters, the font or the filters breaks them. Update the expected output only when the change is intended.
 - Trailing spaces in the expected strings matter; do not let an editor strip them.
-- There are no tests for GIFs, HTML output, WASM or the web app. Check those by running them.
+- There are no tests for colours, textures, GIFs, HTML output, WASM or the web app. Check those by running them.
 
 ## Git and releases
 

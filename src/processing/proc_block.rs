@@ -242,9 +242,16 @@ pub fn get_color_for_block(
         }
     }
 
+    // If there are no pixels to consider (like in a dark block), use the average color of the block
+    // Useful when there is a texture, and the background is dark, you can always use the space
     if count == 0 {
-        (0, 0, 0)
-    } else {
-        ((r / count) as u8, (g / count) as u8, (b / count) as u8)
+        for &(br, bg, bb) in block_colors {
+            r += br as usize;
+            g += bg as usize;
+            b += bb as usize;
+        }
+        count = block_colors.len();
     }
+
+    ((r / count) as u8, (g / count) as u8, (b / count) as u8)
 }

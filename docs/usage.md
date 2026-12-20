@@ -54,6 +54,7 @@ Usage: l2a.exe [OPTIONS] <PATH>
 ### Borders and Colors
 
 - `-c, --print-color`: Print the image with colors
+- `-T, --texture <TEXTURE>`: Path of the image to take the colors from. It is scaled to cover the whole image. GIFs can use another GIF. Requires `--print-color`
 - `-b, --borders <BORDER_CRITERIA>..`: Draws borders on the image according to the specified policy. You can specify the argument multiple times or as a comma separated list. [possible values: color, brightness, alpha, all]
 - `-k, --thickness <BORDER_THICKNESS>`: Border thickness (default: width of the character)
 - `--border-color <BORDER_COLOR>`: Border color (hex format, e.g., FFFFFF or FFFFFFFF for RGBA) [default: 000000FF]

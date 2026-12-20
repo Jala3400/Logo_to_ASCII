@@ -40,6 +40,21 @@ export const asciiGifOutput = writable<AsciiAnimation | null>(null);
 /** GIF player */
 export const asciiGifPlayer = writable<AsciiPlayerElement | null>(null);
 
+/** ========== Texture ========== */
+
+/** Where the printed colors are taken from */
+export enum TextureSource {
+    Processed = "processed",
+    Original = "original",
+    File = "file",
+}
+export const textureSource = writable<TextureSource>(TextureSource.Processed);
+
+/** Image chosen as the texture. It is kept when another source is selected */
+export const textureFile = writable<{ name: string; bytes: Uint8Array } | null>(
+    null,
+);
+
 /** ========== Status flags ========== */
 
 /** Whether a conversion is currently running */

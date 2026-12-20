@@ -15,9 +15,10 @@ use logo_to_ascii::{
         types::{FontBitmap, GifFrame, GifOutput},
     },
     process_gif, process_image,
-    processing::gif_ops::composite_gif_frames,
+    processing::gif_ops::{composite_gif_frames, decode_gif_texture, RawGifFrame},
     text::font,
 };
+use std::{fs::File, io::BufReader};
 
 fn main() {
     if let Err(e) = run() {
@@ -78,6 +79,22 @@ fn decode_image(path: &str) -> Result<DynamicImage, ImageError> {
     reader.decode()
 }
 
+/// Opens the texture of a GIF, which can be another GIF or a still image.
+fn open_gif_texture(path: &str) -> Result<Vec<RawGifFrame>, L2aError> {
+    let frames = match File::open(path) {
+        Ok(file) => decode_gif_texture(BufReader::new(file)),
+        Err(e) => Err(ImageError::IoError(e)),
+    };
+
+    match frames {
+        Ok(frames) => Ok(frames),
+        Err(source) => Err(L2aError::OpenImage {
+            path: path.to_string(),
+            source,
+        }),
+    }
+}
+
 fn process_gif_file(
     path: &str,
     texture_path: Option<String>,
@@ -88,10 +105,10 @@ fn process_gif_file(
     let file = std::fs::File::open(path)?;
     let raw_frames = composite_gif_frames(file)?;
     let texture = match texture_path {
-        Some(texture_path) => Some(open_image(&texture_path)?),
+        Some(texture_path) => Some(open_gif_texture(&texture_path)?),
         None => None,
     };
-    let processed = process_gif(raw_frames, texture.as_ref(), &config, font_bitmap)?;
+    let processed = process_gif(raw_frames, texture.as_deref(), &config, font_bitmap)?;
 
     let font_label = config
         .font_name

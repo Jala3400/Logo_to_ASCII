@@ -10,7 +10,7 @@ use rayon::prelude::*;
 use crate::{
     core::{config::ImageConfig, errors::L2aError, types::FontBitmap},
     processing::{
-        gif_ops::{ProcessedGifFrame, RawGifFrame},
+        gif_ops::{match_texture_frames, ProcessedGifFrame, RawGifFrame},
         image_ops, proc_image,
     },
 };
@@ -108,26 +108,43 @@ fn process_frame(
 
 /// Process all composited frames in parallel.
 ///
-/// All the frames share the same texture (see [`process_image`]).
+/// The texture is also a list of frames, and it is played at the same time as the GIF
+/// (see [`match_texture_frames`]). A still image is a list with a single frame.
 pub fn process_gif(
     frames: Vec<RawGifFrame>,
-    texture: Option<&RgbaImage>,
+    texture: Option<&[RawGifFrame]>,
     config: &ImageConfig,
     font: &FontBitmap,
 ) -> Result<Vec<ProcessedGifFrame>, L2aError> {
-    // Composited frames have the same size, so the texture only needs to be fitted once
-    let img_size = frames.first().map(|f| f.image.dimensions());
-    let texture = match (texture, img_size) {
-        (Some(t), Some(size)) if config.print_color => {
-            Some(image_ops::fit_texture(t, size, config, font)?)
-        }
-        _ => None,
+    // The texture is only used to print the colors
+    let texture = match texture {
+        Some(t) if config.print_color => t,
+        _ => &[],
     };
+
+    let texture_indexes = match_texture_frames(&frames, texture);
+
+    // The last frames of the texture are not used if it is longer than the GIF
+    let used_frames = match texture_indexes.iter().max() {
+        Some(last) => last + 1,
+        None => 0,
+    };
+
+    // Composited frames have the same size, so each texture frame only needs to be fitted once
+    let fitted = texture[..used_frames]
+        .par_iter()
+        .map(|t| image_ops::fit_texture(&t.image, frames[0].image.dimensions(), config, font))
+        .collect::<Result<Vec<RgbaImage>, L2aError>>()?;
 
     frames
         .into_par_iter()
-        .map(|f| {
-            let (ascii, image) = process_frame(f.image, texture.as_ref(), config.clone(), font)?;
+        .enumerate()
+        .map(|(i, f)| {
+            let texture = match texture_indexes.get(i) {
+                Some(index) => Some(&fitted[*index]),
+                None => None,
+            };
+            let (ascii, image) = process_frame(f.image, texture, config.clone(), font)?;
             Ok(ProcessedGifFrame {
                 ascii,
                 image,

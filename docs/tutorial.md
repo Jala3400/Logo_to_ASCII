@@ -37,7 +37,7 @@ l2a ./images/sources/Cross_Calatrava.png -n
 
 - In case the default character set is not enough:
 
-There are many ways to change the characters used to transform the image, all of them explained in the [characters tutorial](tutorial/tutorial-characters).
+There are many ways to change the characters used to transform the image, all of them explained in the [characters tutorial](tutorial/tutorial-characters.md).
 
 In this case we will use all the printable ASCII characters by using a prebuilt dict.
 
@@ -117,6 +117,16 @@ l2a .\images\sources\tentacles.png -b all -c
 ```
 
 ![Tentacles with colors](../images/ascii/tentacles_b_all_c.png)
+
+- To take the colors from another image, use `-T, --texture <TEXTURE>`.
+
+```bash
+l2a ./images/sources/Cross_Calatrava.png -c --texture ./images/sources/camo.jpg --dict box_all -x " "
+```
+
+![Cross of Calatrava with a camo texture](../images/ascii/cross_dict_box_all_texture.png)
+
+Textures also work with GIFs, and they can help making the edges sharper. See the [textures tutorial](tutorial/tutorial-textures.md) for more.
 
 ## Putting It All Together
 

@@ -4,6 +4,7 @@
     import Section from "../atoms/Section.svelte";
     import Select from "../atoms/Select.svelte";
     import Toggle from "../atoms/Toggle.svelte";
+    import TextureControls from "./TextureControls.svelte";
 
     const algorithmOptions = [
         { value: "max_prod", label: "Max Product (default)" },
@@ -41,4 +42,8 @@
         checked={$config.print_color}
         onchange={(v) => updateConfig("print_color", v)}
     />
+
+    {#if $config.print_color}
+        <TextureControls />
+    {/if}
 </Section>

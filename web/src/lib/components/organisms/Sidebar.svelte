@@ -1,8 +1,6 @@
 <script lang="ts">
     import { sidebarCollapsed } from "$lib/stores";
-    import { runConversion } from "$lib/converter";
-    import { config } from "$lib/stores";
-    import { DEFAULT_CONFIG } from "$lib/wasm";
+    import { resetConfig } from "$lib/converter";
     import Button from "../atoms/Button.svelte";
     import AlgorithmControls from "../molecules/AlgorithmControls.svelte";
     import BorderControls from "../molecules/BorderControls.svelte";
@@ -10,11 +8,6 @@
     import ExportControls from "../molecules/ExportControls.svelte";
     import ImageControls from "../molecules/ImageControls.svelte";
     import SizeControls from "../molecules/SizeControls.svelte";
-
-    function resetConfig() {
-        config.set({ ...DEFAULT_CONFIG });
-        runConversion();
-    }
 </script>
 
 <aside class="sidebar" class:sidebar--collapsed={$sidebarCollapsed}>

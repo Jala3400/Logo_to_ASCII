@@ -1,10 +1,11 @@
 use crate::{
     core::{
         config::ImageConfig,
+        errors::L2aError,
         types::{GifFrame, GifOutput},
     },
     process_gif, process_image,
-    processing::gif_ops::composite_gif_frames,
+    processing::gif_ops::{composite_gif_frames, decode_gif_texture},
     text::font,
 };
 use rayon::prelude::*;
@@ -46,8 +47,14 @@ impl ConvertImageResult {
 }
 
 /// Convert an image using the embedded default font.
+///
+/// `texture_bytes` — optional image to take the colors from (only used with `print_color`).
 #[wasm_bindgen]
-pub fn convert_image(image_bytes: &[u8], config: JsValue) -> Result<ConvertImageResult, JsValue> {
+pub fn convert_image(
+    image_bytes: &[u8],
+    config: JsValue,
+    texture_bytes: Option<Vec<u8>>,
+) -> Result<ConvertImageResult, JsValue> {
     let cfg: ImageConfig =
         serde_wasm_bindgen::from_value(config).map_err(|e| JsValue::from_str(&e.to_string()))?;
 
@@ -60,8 +67,17 @@ pub fn convert_image(image_bytes: &[u8], config: JsValue) -> Result<ConvertImage
         .map_err(|e| JsValue::from_str(&e.to_string()))?
         .to_rgba8();
 
-    let (ascii, processed_img) =
-        process_image(img, None, cfg, &font).map_err(|e| JsValue::from_str(&e.to_string()))?;
+    let texture = match texture_bytes {
+        Some(bytes) => Some(
+            image::load_from_memory(&bytes)
+                .map_err(|e| JsValue::from_str(&format!("Failed to open the texture: {e}")))?
+                .to_rgba8(),
+        ),
+        None => None,
+    };
+
+    let (ascii, processed_img) = process_image(img, texture.as_ref(), cfg, &font)
+        .map_err(|e| JsValue::from_str(&e.to_string()))?;
 
     let mut png_bytes: Vec<u8> = Vec::new();
     processed_img
@@ -173,10 +189,16 @@ impl ConvertGifResult {
 
 /// Convert a GIF using the embedded default font.
 ///
-/// `gif_bytes` — the raw bytes of a `.gif` file (e.g. from `File.arrayBuffer()`).
-/// `config`    — an [`ImageConfig`]-shaped JS object (same schema as `convert_image`).
+/// `gif_bytes`     — the raw bytes of a `.gif` file (e.g. from `File.arrayBuffer()`).
+/// `config`        — an [`ImageConfig`]-shaped JS object (same schema as `convert_image`).
+/// `texture_bytes` — optional image or GIF to take the colors from (only used with `print_color`).
+///                   A GIF is played at the same time as the original one.
 #[wasm_bindgen]
-pub fn convert_gif(gif_bytes: &[u8], config: JsValue) -> Result<ConvertGifResult, JsValue> {
+pub fn convert_gif(
+    gif_bytes: &[u8],
+    config: JsValue,
+    texture_bytes: Option<Vec<u8>>,
+) -> Result<ConvertGifResult, JsValue> {
     let cfg: ImageConfig =
         serde_wasm_bindgen::from_value(config).map_err(|e| JsValue::from_str(&e.to_string()))?;
     let font_obj = font::default_font().map_err(|e| JsValue::from_str(&e.to_string()))?;
@@ -184,7 +206,15 @@ pub fn convert_gif(gif_bytes: &[u8], config: JsValue) -> Result<ConvertGifResult
         font::build_font_bitmap(&font_obj, &cfg).map_err(|e| JsValue::from_str(&e.to_string()))?;
 
     let raw_frames = composite_gif_frames(std::io::Cursor::new(gif_bytes))
-        .map_err(|e| JsValue::from_str(&e.to_string()))?;
+        .map_err(|e| JsValue::from_str(&L2aError::from(e).to_string()))?;
+
+    let texture = match texture_bytes {
+        Some(bytes) => Some(
+            decode_gif_texture(std::io::Cursor::new(bytes))
+                .map_err(|e| JsValue::from_str(&format!("Failed to open the texture: {e}")))?,
+        ),
+        None => None,
+    };
 
     // Encode original frames in parallel — they're already composited
     let original_frames: Vec<GifFrameInfo> = raw_frames
@@ -198,7 +228,7 @@ pub fn convert_gif(gif_bytes: &[u8], config: JsValue) -> Result<ConvertGifResult
         })
         .collect();
 
-    let processed = process_gif(raw_frames, None, &cfg, &font)
+    let processed = process_gif(raw_frames, texture.as_deref(), &cfg, &font)
         .map_err(|e| JsValue::from_str(&e.to_string()))?;
 
     let font_label = cfg
