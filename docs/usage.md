@@ -64,5 +64,5 @@ Usage: l2a.exe [OPTIONS] <PATH>
 
 ### Algorithm and Misc
 
-- `-A, --alg <ALGORITHM>`: Algorithm used to match blocks to characters [default: max_prod] [possible values: max_prod, min_diff, min_diff_sq, gradient, corr, cos]
+- `-A, --alg <ALGORITHM>`: Algorithm used to match blocks to characters [default: cos] [possible values: dot_prod, min_diff, min_diff_sq, gradient, corr, cos]
 - `--verbose`: Print information about the image

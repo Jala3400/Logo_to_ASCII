@@ -204,7 +204,7 @@ pub enum OutputFormat {
 ///
 /// # Variants
 ///
-/// * `MaxProd` - Uses maximum product algorithm for character matching
+/// * `DotProd` - Uses dot product algorithm for character matching
 /// * `MinDiff` - Uses minimum difference algorithm to find the best character match
 /// * `MinDiffSq` - Uses minimum squared difference algorithm for more precise character matching
 /// * `Gradient` - Uses the average brightness of the block to find the closest character match
@@ -214,8 +214,8 @@ pub enum OutputFormat {
 #[cfg_attr(not(target_arch = "wasm32"), derive(clap::ValueEnum))]
 #[serde(rename_all = "snake_case")]
 pub enum Algorithm {
-    #[cfg_attr(not(target_arch = "wasm32"), value(name = "max_prod"))]
-    MaxProd,
+    #[cfg_attr(not(target_arch = "wasm32"), value(name = "dot_prod"))]
+    DotProd,
     #[cfg_attr(not(target_arch = "wasm32"), value(name = "min_diff"))]
     MinDiff,
     #[cfg_attr(not(target_arch = "wasm32"), value(name = "min_diff_sq"))]

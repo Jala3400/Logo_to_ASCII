@@ -60,9 +60,9 @@ The preprocessing order is deliberate; the comments in `process_frame` explain e
 
 Things the code relies on:
 
-- **Brightness is signed.** Glyph pixels are stored as `brightness - 0.5` and image pixels as `brightness - midpoint_brightness`. `max_prod` needs negative values to penalise mismatches.
+- **Brightness is signed.** Glyph pixels are stored as `brightness - 0.5` and image pixels as `brightness - midpoint_brightness`. `cos` and `dot_prod` need negative values to penalise mismatches.
 - **Brightness is `sqrt` of the weighted RGB**, except in `grayscale`, which deliberately uses the linear version.
-- **`FontBitmap.data` is sorted by ascending `avg_brightness`.** `max_prod` and `gradient` read the first and last entries as darkest and brightest, and `max_prod` also prunes candidates with `partition_point` on `min` when the first character is a space.
+- **`FontBitmap.data` is sorted by ascending `avg_brightness`.** `dot_prod` and `gradient` read the first and last entries as darkest and brightest, and `dot_prod` also prunes candidates with `partition_point` on `min` when the first character is a space.
 - **Blocks are `width` x `height` pixels but advance by `vertical_step`** (`height` + line gap). Use `vertical_step` for row counts and `height` for the pixels inside a cell.
 - **Fonts are assumed monospaced**; the cell width comes from `W`.
 - **The texture only gets the geometry, not the filters.** `fit_texture` scales it to cover the resized image, crops it from the centre, pads it and flattens its transparency. Without a texture, the processed image is its own texture.

@@ -9,7 +9,7 @@ pub fn match_block_with_char<'a>(
     algorithm: &Algorithm,
 ) -> &'a CharInfo {
     match algorithm {
-        Algorithm::MaxProd => max_prod(block, font, bright_pixels, full_pixels),
+        Algorithm::DotProd => dot_prod(block, font, bright_pixels, full_pixels),
         Algorithm::MinDiff => min_diff(block, font),
         Algorithm::MinDiffSq => min_diff_sq(block, font),
         Algorithm::Gradient => gradient(block, font),
@@ -18,9 +18,9 @@ pub fn match_block_with_char<'a>(
     }
 }
 
-/// Maximum Product algorithm for matching a block of pixels with a character
+/// Dot Product algorithm for matching a block of pixels with a character
 /// Custom algorithm that multiplies the brightness values of the block and the character
-fn max_prod<'a>(
+fn dot_prod<'a>(
     block: &[f32],
     font: &'a FontBitmap,
     bright_pixels: usize,
