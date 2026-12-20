@@ -191,3 +191,5 @@ Before that, the texture has to match the size of the image:
 1. Scale it, keeping its proportions, until it covers the image (after resizing the image, but before adding the padding).
 2. Crop it from the center to the size of the image.
 3. Add the same padding as the image.
+
+If both the image and the texture are GIFs, they are played at the same time: each frame uses the texture frame that is on screen when it starts.
