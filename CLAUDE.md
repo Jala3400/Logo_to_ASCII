@@ -35,7 +35,7 @@ The Cargo package and binary are `l2a`; the library crate is `logo_to_ascii` (`u
 
 | Path | Role |
 | --- | --- |
-| `src/lib.rs` | `process_image` and `process_gif` fit the texture and call the private `process_frame` (ordered preprocessing + conversion). GIF frames run in parallel and share one texture |
+| `src/lib.rs` | `process_image` and `process_gif` fit the texture and call the private `process_frame` (ordered preprocessing + conversion). GIF frames run in parallel; their texture is a list of frames too (one if it is a still image) |
 | `src/main.rs` | CLI entry: load font, choose image or GIF by file extension, print and save |
 | `src/cli/` | clap `Args` and `From<Args> for ImageConfig`. Belongs to the binary, not the library |
 | `src/core/config.rs` | `ImageConfig`, the single settings struct, and its defaults |
@@ -47,7 +47,7 @@ The Cargo package and binary are `l2a`; the library crate is `logo_to_ascii` (`u
 | `src/processing/proc_image.rs` | Splits the image into blocks (rayon, one task per row) and writes ANSI or HTML |
 | `src/processing/proc_block.rs` | The matching algorithms and the colour choice for a block |
 | `src/processing/proc_pixel.rs` | Brightness, hue and alpha maths |
-| `src/processing/gif_ops.rs` | GIF decoding and compositing; sequential because frames can be partial updates |
+| `src/processing/gif_ops.rs` | GIF decoding and compositing; sequential because frames can be partial updates. `match_texture_frames` syncs a GIF with its texture by time |
 | `src/wasm.rs` | wasm-bindgen API: `convert_image`, `convert_gif`, `get_final_chars` |
 
 ## Conversion pipeline

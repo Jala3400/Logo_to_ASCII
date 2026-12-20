@@ -179,3 +179,15 @@ This happens because one character spans over the two areas, mixing both colors.
 We can fix this by only taking into consideration the color of the pixels where the character and the block are bright.
 
 This way only the color of the pixels that took the decision is printed.
+
+If there are no bright pixels in the block, the average color is used.
+
+### Textures
+
+It is possible to specify a texture for the result. This means getting the colors from other image instead of the one that is being processed.
+
+Before that, the texture has to match the size of the image:
+
+1. Scale it, keeping its proportions, until it covers the image (after resizing the image, but before adding the padding).
+2. Crop it from the center to the size of the image.
+3. Add the same padding as the image.
