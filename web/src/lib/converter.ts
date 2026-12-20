@@ -89,7 +89,7 @@ export function loadFile(file: File): void {
 }
 
 /**
- * Load the image or GIF used as the texture.
+ * Load the image or GIF used as the texture, and take the colors from it.
  */
 export function loadTexture(file: File): void {
     if (!file.type.startsWith("image/")) {
@@ -101,6 +101,7 @@ export function loadTexture(file: File): void {
     reader.onload = () => {
         const bytes = new Uint8Array(reader.result as ArrayBuffer);
         textureFile.set({ name: file.name, bytes });
+        textureSource.set(TextureSource.File);
 
         // Trigger conversion
         runConversion(0);

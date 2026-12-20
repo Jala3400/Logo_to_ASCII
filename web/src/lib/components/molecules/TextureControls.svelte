@@ -10,7 +10,27 @@
         { value: TextureSource.File, label: "Another image" },
     ];
 
+    let dragover = $state(false);
     let fileInput: HTMLInputElement;
+
+    function handleDrop(e: DragEvent) {
+        e.preventDefault();
+        dragover = false;
+
+        const file = e.dataTransfer?.files[0];
+        if (!file) return;
+
+        loadTexture(file);
+    }
+
+    function handleDragOver(e: DragEvent) {
+        e.preventDefault();
+        dragover = true;
+    }
+
+    function handleDragLeave() {
+        dragover = false;
+    }
 
     function handleFileSelect(e: Event) {
         const target = e.target as HTMLInputElement;
@@ -22,22 +42,33 @@
     }
 </script>
 
-<Select
-    label="Colors from"
-    value={$textureSource}
-    options={sourceOptions}
-    onchange={(v) => setTextureSource(v as TextureSource)}
-/>
+<!-- A file can be dropped here with any option selected -->
+<div
+    class="texture"
+    class:texture--dragover={dragover}
+    role="group"
+    aria-label="Texture"
+    ondrop={handleDrop}
+    ondragover={handleDragOver}
+    ondragleave={handleDragLeave}
+>
+    <Select
+        label="Colors from"
+        value={$textureSource}
+        options={sourceOptions}
+        onchange={(v) => setTextureSource(v as TextureSource)}
+    />
 
-{#if $textureSource === TextureSource.File}
-    <div class="texture-file">
-        <Button size="sm" onclick={() => fileInput.click()}>
-            Choose image
-        </Button>
-        <span class="texture-file__name" title={$textureFile?.name}>
-            {$textureFile?.name ?? "No image chosen"}
-        </span>
-    </div>
+    {#if $textureSource === TextureSource.File}
+        <div class="texture-file">
+            <Button size="sm" onclick={() => fileInput.click()}>
+                Choose image
+            </Button>
+            <span class="texture-file__name" title={$textureFile?.name}>
+                {$textureFile?.name ?? "or drop it here"}
+            </span>
+        </div>
+    {/if}
 
     <input
         type="file"
@@ -46,9 +77,21 @@
         onchange={handleFileSelect}
         style="display: none;"
     />
-{/if}
+</div>
 
 <style>
+    .texture {
+        display: flex;
+        flex-direction: column;
+        gap: var(--spacing-md);
+        border-radius: var(--radius-md);
+    }
+
+    .texture--dragover {
+        outline: 2px dashed var(--accent);
+        outline-offset: var(--spacing-xs);
+    }
+
     .texture-file {
         display: flex;
         align-items: center;
