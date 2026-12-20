@@ -131,7 +131,7 @@ pub enum BorderCriteria {
 ///
 /// # Variants
 ///
-/// * `Default` - The default character set, a balanced selection of characters
+/// * `Simple` - The default character set, a balanced selection of characters
 /// * `All` - All printable ASCII characters from 32 to 126
 /// * `Symbols` - A small set of symbols
 /// /// There is no good monospace font with braille characters included by default
@@ -151,8 +151,8 @@ pub enum BorderCriteria {
 #[cfg_attr(not(target_arch = "wasm32"), derive(clap::ValueEnum))]
 #[serde(rename_all = "snake_case")]
 pub enum BuiltInCharSet {
-    #[cfg_attr(not(target_arch = "wasm32"), value(name = "default"))]
-    Default,
+    #[cfg_attr(not(target_arch = "wasm32"), value(name = "simple"))]
+    Simple,
     #[cfg_attr(not(target_arch = "wasm32"), value(name = "all"))]
     All,
     #[cfg_attr(not(target_arch = "wasm32"), value(name = "symbols"))]

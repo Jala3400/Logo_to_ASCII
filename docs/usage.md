@@ -27,7 +27,7 @@ Usage: l2a.exe [OPTIONS] <PATH>
 - `--chars <CHARS>`: Characters used to convert the image [default: "8dbqp'·. "]
 - `-a, --add-chars <ADD_CHARS>`: Add characters to the default ones [default: ]
 - `-x, --except <EXCEPT>`: Exclude characters from the default ones [default: ]
-- `-d, --dict <DICTS>...`: Use a built-in character set. Overrides `--chars` but not `--add-chars` and `--except`. You can specify multiple times or as a comma-separated list [possible values: default, all, symbols, blocks, blocks_all, box, box_all, box_double, box_double_all, nerd, math, numbers, letters]
+- `-d, --dict <DICTS>...`: Use a built-in character set. Overrides `--chars` but not `--add-chars` and `--except`. You can specify multiple times or as a comma-separated list [possible values: simple, all, symbols, blocks, blocks_all, box, box_all, box_double, box_double_all, nerd, math, numbers, letters]
 - `--font-size <FONT_SIZE>`: Font size to use [default: 16]
 
 ### Image Processing
