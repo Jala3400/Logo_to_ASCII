@@ -111,26 +111,79 @@ fn dot_prod<'a>(
     &font.data[best_index]
 }
 
+/// Adds the absolute differences between each pixel of the block and its equivalent in the character
+fn absolute_difference(block: &[f32], char_info: &CharInfo) -> f32 {
+    let mut result = 0.0;
+    for i in 0..char_info.data.len() {
+        result += (block[i] - char_info.data[i]).abs();
+    }
+
+    result
+}
+
+/// The lowest absolute difference that a character can have with a block, without comparing the
+/// pixels. It is the highest of two limits, because each one is better in different blocks.
+/// The proof is in `math_proofs/MathProofs/Limit.lean`
+fn min_absolute_difference(block_mean: f32, block_std: f32, char_info: &CharInfo) -> f32 {
+    let pixels = char_info.data.len() as f32;
+
+    // The total difference can't be smaller than the difference of the totals
+    let mean_limit = (block_mean - char_info.mean).abs() * pixels;
+
+    // Nor smaller than the square root of the minimum squared difference.
+    // That minimum already has the margin subtracted, which also protects the root,
+    // because the root makes small errors bigger near zero
+    let squared_limit = min_squared_difference(block_mean, block_std, char_info)
+        .max(0.0)
+        .sqrt();
+
+    mean_limit.max(squared_limit) - SCORE_MARGIN * pixels
+}
+
 /// Minimum Difference algorithm for matching a block of pixels with a character
 /// Takes into account the absolute differences between pixel brightness values
+///
+/// The characters that can't beat the lowest difference are skipped, like in `dot_prod`
 fn min_diff<'a>(block: &[f32], font: &'a FontBitmap) -> &'a CharInfo {
-    let mut best_match = &font.data[0];
-    let mut less_difference = f32::MAX;
-    let cell_size = font.cell_size();
+    // Calculate mean and standard deviation of the block
+    let cell_size_f = font.cell_size() as f32;
+    let block_mean = block.iter().sum::<f32>() / cell_size_f;
+    let block_std =
+        (block.iter().map(|&x| (x - block_mean).powi(2)).sum::<f32>() / cell_size_f).sqrt();
 
-    for char in &font.data {
-        let mut match_value = 0.0;
-        for i in 0..cell_size {
-            match_value += (block[i] - char.data[i]).abs();
-        }
-
-        if match_value < less_difference {
-            less_difference = match_value;
-            best_match = char;
+    // Start with the character with the lowest minimum, as it is usually a good match
+    let mut first_index = 0;
+    let mut lowest_min = f32::MAX;
+    for (i, char) in font.data.iter().enumerate() {
+        let min_value = min_absolute_difference(block_mean, block_std, char);
+        if min_value < lowest_min {
+            lowest_min = min_value;
+            first_index = i;
         }
     }
 
-    best_match
+    let mut best_index = first_index;
+    let mut less_difference = absolute_difference(block, &font.data[first_index]);
+
+    for (i, char) in font.data.iter().enumerate() {
+        // Skip the characters that can't beat the best match (and the one already compared)
+        if i == first_index {
+            continue;
+        }
+        if min_absolute_difference(block_mean, block_std, char) > less_difference {
+            continue;
+        }
+
+        // If the difference is lower than the lowest difference, update the best match
+        // If there is a tie, keep the first character of the font
+        let match_value = absolute_difference(block, char);
+        if match_value < less_difference || (match_value == less_difference && i < best_index) {
+            less_difference = match_value;
+            best_index = i;
+        }
+    }
+
+    &font.data[best_index]
 }
 
 /// Adds the squared differences between each pixel of the block and its equivalent in the character

@@ -128,7 +128,7 @@ All tests are integration tests in `tests/`. `skip_chars.rs` uses the library to
 
 - Check it from `math_proofs/` with `lake build`. The first time, run `lake exe cache get` before, or it compiles all of Mathlib.
 - It proves the algorithm with exact numbers, not the Rust code or the rounding of `f32`. If you change a search or a formula in `proc_block.rs`, check that the definitions still match.
-- The fast search it proves (skipping characters by their maximum score, or their minimum difference) is used by `dot_prod`, `cos` and `min_diff_sq`.
+- The fast search it proves (skipping characters by their maximum score, or their minimum difference) is used by `dot_prod`, `cos`, `min_diff` and `min_diff_sq`.
 - Keep the notice that says that no human has reviewed it until the user says otherwise.
 
 ## Git and releases

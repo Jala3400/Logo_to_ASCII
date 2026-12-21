@@ -2,9 +2,9 @@
 
 Proofs in [Lean](https://lean-lang.org/) that the optimizations of Logo to ASCII don't change the result.
 
-- `MathProofs/Limit.lean`: the score of a character is always between a minimum and a maximum, and its squared difference is never under a minimum. They only need the mean and the standard deviation.
+- `MathProofs/Limit.lean`: the score of a character is always between a minimum and a maximum, and its absolute and squared differences are never under a minimum. They only need the mean and the standard deviation.
 - `MathProofs/Skip.lean`: skipping the characters with a maximum under the best score finds the same character as comparing all of them, including the ties.
-- `MathProofs/Search.lean`: joins both for `dot_prod`, `cos` and `min_diff_sq`.
+- `MathProofs/Search.lean`: joins both for `dot_prod`, `cos`, `min_diff` and `min_diff_sq`.
 
 > **Not reviewed by a human yet.** They were written by an AI. Lean checks that the proofs are valid, but not that the definitions and the theorems match the Rust code.
 

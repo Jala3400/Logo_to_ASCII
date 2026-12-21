@@ -12,6 +12,10 @@ It also proves the lowest sum of squared differences that they can have:
 
 `N * ((mean b - mean c) ^ 2 + (std b - std c) ^ 2) ≤ diffSq b c`
 
+And the lowest sum of absolute differences, the highest of two limits:
+
+`max (N * |mean b - mean c|) √(N * ((mean b - mean c) ^ 2 + (std b - std c) ^ 2)) ≤ diff b c`
+
 The numbers are exact (`ℝ`), so the rounding of `f32` is not included.
 
 Written by an AI. Lean checks the proofs, but no human has reviewed yet that the definitions
@@ -130,5 +134,39 @@ theorem minDiffSq_le_diffSq [Nonempty ι] (b c : ι → ℝ) : minDiffSq b c ≤
     ring
   rw [hdiff, hmin]
   linarith [dot_le_maxDot b c]
+
+/-- Score of `min_diff`: add the absolute differences of the pixels -/
+noncomputable def diff (b c : ι → ℝ) : ℝ := ∑ i, |b i - c i|
+
+/-- The lowest absolute difference that a block and a character can have -/
+noncomputable def minDiff (b c : ι → ℝ) : ℝ :=
+  max (Fintype.card ι * |mean b - mean c|) √(minDiffSq b c)
+
+/-- The total difference can't be smaller than the difference of the totals -/
+theorem mean_le_diff [Nonempty ι] (b c : ι → ℝ) :
+    Fintype.card ι * |mean b - mean c| ≤ diff b c := by
+  have hN : (0 : ℝ) < Fintype.card ι := by positivity
+  have hb : ∑ i, b i = Fintype.card ι * mean b := by unfold mean; field_simp
+  have hc : ∑ i, c i = Fintype.card ι * mean c := by unfold mean; field_simp
+  calc Fintype.card ι * |mean b - mean c|
+      = |Fintype.card ι * mean b - Fintype.card ι * mean c| := by
+        rw [← mul_sub, abs_mul, abs_of_pos hN]
+    _ = |∑ i, (b i - c i)| := by rw [sum_sub_distrib, hb, hc]
+    _ ≤ diff b c := abs_sum_le_sum_abs _ _
+
+/-- A sum of absolute values is at least the square root of the sum of their squares -/
+theorem sqrt_diffSq_le_diff (b c : ι → ℝ) : √(diffSq b c) ≤ diff b c := by
+  have h0 : 0 ≤ diff b c := sum_nonneg fun i _ => abs_nonneg _
+  have hsq : diffSq b c ≤ diff b c ^ 2 := by
+    have e : diffSq b c = ∑ i, |b i - c i| ^ 2 := by simp only [diffSq, sq_abs]
+    rw [e, diff]
+    exact sum_sq_le_sq_sum_of_nonneg fun i _ => abs_nonneg _
+  calc √(diffSq b c) ≤ √(diff b c ^ 2) := Real.sqrt_le_sqrt hsq
+    _ = diff b c := Real.sqrt_sq h0
+
+/-- No character can have an absolute difference lower than its minimum -/
+theorem minDiff_le_diff [Nonempty ι] (b c : ι → ℝ) : minDiff b c ≤ diff b c :=
+  max_le (mean_le_diff b c)
+    ((Real.sqrt_le_sqrt (minDiffSq_le_diffSq b c)).trans (sqrt_diffSq_le_diff b c))
 
 end MathProofs
