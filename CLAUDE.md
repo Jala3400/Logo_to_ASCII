@@ -122,6 +122,15 @@ All tests are integration tests in `tests/`. They run the CLI with `cargo run` a
 - Trailing spaces in the expected strings matter; do not let an editor strip them.
 - There are no tests for colours, textures, GIFs, HTML output, WASM or the web app. Check those by running them.
 
+## Math proofs
+
+`math_proofs/` is a separate Lean 4 project (with Mathlib) that proves that the optimizations of the matching algorithms don't change the result. Neither the Rust code nor the web app needs it to build.
+
+- Check it from `math_proofs/` with `lake build`. The first time, run `lake exe cache get` before, or it compiles all of Mathlib.
+- It proves the algorithm with exact numbers, not the Rust code or the rounding of `f32`. If you change a search or a formula in `proc_block.rs`, check that the definitions still match.
+- The fast search it proves (skipping characters by their maximum score) is not in `src/` yet.
+- Keep the notice that says that no human has reviewed it until the user says otherwise.
+
 ## Git and releases
 
 - Work happens on `dev` or feature branches and is merged into `master`. The `gpu` branch is an unfinished experiment.
