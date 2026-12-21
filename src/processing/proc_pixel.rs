@@ -86,3 +86,16 @@ pub fn alpha_difference(pixel1: &Rgba<u8>, pixel2: &Rgba<u8>) -> f32 {
     let alpha2 = pixel2[3] as f32 / 255.0;
     (alpha1 - alpha2).abs()
 }
+
+/// Calculates the mean, the standard deviation and the norm (magnitude) of some pixels,
+/// from their sum and the sum of their squares, so the pixels don't have to be read again
+pub fn calc_statistics(sum: f32, sum_squares: f32, pixel_count: f32) -> (f32, f32, f32) {
+    let mean = sum / pixel_count;
+
+    // If all the pixels are equal, rounding can make the variance slightly negative
+    let variance = (sum_squares / pixel_count - mean * mean).max(0.0);
+    let std = variance.sqrt();
+    let norm = sum_squares.sqrt();
+
+    (mean, std, norm)
+}

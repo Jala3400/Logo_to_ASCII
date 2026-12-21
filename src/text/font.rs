@@ -4,7 +4,7 @@ use crate::{
         errors::L2aError,
         types::{CharInfo, FontBitmap},
     },
-    processing::proc_pixel::calculate_brightness,
+    processing::proc_pixel::{calc_statistics, calculate_brightness},
 };
 #[cfg(not(target_arch = "wasm32"))]
 use font_kit::{family_name::FamilyName, properties::Properties, source::SystemSource};
@@ -148,10 +148,7 @@ pub fn build_font_bitmap(font: &Font<'_>, config: &ImageConfig) -> Result<FontBi
         }
 
         // Calculate statistics from accumulated sums
-        let mean = sum / pixel_count;
-        let variance = (sum_squares / pixel_count) - (mean * mean);
-        let std = variance.sqrt();
-        let norm = sum_squares.sqrt();
+        let (mean, std, norm) = calc_statistics(sum, sum_squares, pixel_count);
 
         // Add the character in the final font
         let char_info = CharInfo {

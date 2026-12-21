@@ -99,6 +99,26 @@ pub struct CharInfo {
     pub std: f32,
 }
 
+/// Represents a block of the image, with the values that the algorithms need
+///
+/// # Fields:
+///
+/// * data - The brightness values of the pixels of the block. They are borrowed, so each row
+///   can reuse the same buffer for all its blocks
+/// * bright_pixels - The number of pixels brighter than the darkest value
+/// * full_pixels - The number of pixels with the brightest value
+/// * mean - The mean brightness of the data
+/// * std - The standard deviation of the data
+/// * norm - The L2 norm (magnitude) of the data
+pub struct BlockInfo<'a> {
+    pub data: &'a [f32],
+    pub bright_pixels: usize,
+    pub full_pixels: usize,
+    pub mean: f32,
+    pub std: f32,
+    pub norm: f32,
+}
+
 /// Criteria for detecting borders in the image.
 ///
 /// This enum defines the different criteria that can be used to identify borders

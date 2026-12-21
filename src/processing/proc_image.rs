@@ -1,12 +1,12 @@
 use crate::{
     core::{
         config::ImageConfig,
-        types::{CharInfo, FontBitmap, OutputFormat},
+        types::{BlockInfo, CharInfo, FontBitmap, OutputFormat},
     },
     image_ops::apply_negative_to_pixel,
     processing::{
         proc_block::{get_color_for_block, match_block_with_char},
-        proc_pixel::calc_custom_brightness,
+        proc_pixel::{calc_custom_brightness, calc_statistics},
     },
 };
 use image::{Rgba, RgbaImage};
@@ -223,6 +223,8 @@ fn process_block_pixels(
 ) {
     let mut bright_pixels = 0;
     let mut full_pixels = 0;
+    let mut sum = 0.0;
+    let mut sum_squares = 0.0;
 
     // For each pixel in the block generate the brightness value and store the color
     // The block height might be greater than the character height, so iterate by the
@@ -262,11 +264,25 @@ fn process_block_pixels(
                 bright_pixels += outbound_pixel.bright_pixel;
                 full_pixels += outbound_pixel.full_pixel;
             }
+
+            // Add the sums while reading the pixels, so the algorithms don't have to read them again
+            let brightness = block[cords_block];
+            sum += brightness;
+            sum_squares += brightness * brightness;
         }
     }
 
-    let char_info =
-        match_block_with_char(block, font, bright_pixels, full_pixels, &config.algorithm);
+    let (mean, std, norm) = calc_statistics(sum, sum_squares, block.len() as f32);
+    let block_info = BlockInfo {
+        data: block,
+        bright_pixels,
+        full_pixels,
+        mean,
+        std,
+        norm,
+    };
+
+    let char_info = match_block_with_char(&block_info, font, &config.algorithm);
 
     push_formatted_character(&char_info, result, color_block.as_ref(), block, config);
 }

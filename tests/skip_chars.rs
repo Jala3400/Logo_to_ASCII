@@ -1,9 +1,12 @@
 use logo_to_ascii::{
     core::{
         config::ImageConfig,
-        types::{Algorithm, BuiltInCharSet, FontBitmap},
+        types::{Algorithm, BlockInfo, BuiltInCharSet, FontBitmap},
     },
-    processing::{proc_block::match_block_with_char, proc_pixel::calc_custom_brightness},
+    processing::{
+        proc_block::match_block_with_char,
+        proc_pixel::{calc_custom_brightness, calc_statistics},
+    },
     text::font,
 };
 
@@ -143,18 +146,33 @@ fn check_skips(algorithm: Algorithm, full_search: fn(&[f32], &FontBitmap) -> cha
 
                 for y in 0..img.height() as usize / font_bitmap.height {
                     for x in 0..img.width() as usize / font_bitmap.width {
-                        let mut block = Vec::new();
+                        let mut block = vec![0.0; font_bitmap.cell_size()];
+                        let mut sum = 0.0;
+                        let mut sum_squares = 0.0;
                         for by in 0..font_bitmap.height {
                             for bx in 0..font_bitmap.width {
                                 let ix = x * font_bitmap.width + bx;
                                 let iy = y * font_bitmap.height + by;
                                 let pixel = img.get_pixel(ix as u32, iy as u32);
-                                block.push(calc_custom_brightness(pixel, &config));
+                                let brightness = calc_custom_brightness(pixel, &config);
+                                block[by * font_bitmap.width + bx] = brightness;
+                                sum += brightness;
+                                sum_squares += brightness * brightness;
                             }
                         }
+                        let (mean, std, norm) =
+                            calc_statistics(sum, sum_squares, block.len() as f32);
 
                         // The block is not marked as dark or full, so it is always compared
-                        let fast = match_block_with_char(&block, &font_bitmap, 1, 0, &algorithm);
+                        let block_info = BlockInfo {
+                            data: &block,
+                            bright_pixels: 1,
+                            full_pixels: 0,
+                            mean,
+                            std,
+                            norm,
+                        };
+                        let fast = match_block_with_char(&block_info, &font_bitmap, &algorithm);
 
                         assert_eq!(
                             fast.char,
