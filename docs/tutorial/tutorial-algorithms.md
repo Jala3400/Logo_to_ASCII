@@ -17,7 +17,7 @@ The best one is the default one by far (except for `dot_prod`, which acts in a r
 
 All of the algorithms work pixel by pixel except the gradient one.
 
-`cos` measures the Cosine Similarity.
+`cos` measures the Cosine Similarity. It provides the best results in general.
 
 `dot_prod` is pretty similar to `cos`. Usually less than 4% of the characters change, mostly in faint edges, where `cos` draws characters like `.` or `'` and `dot_prod` leaves a space.
 

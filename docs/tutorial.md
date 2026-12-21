@@ -140,7 +140,7 @@ l2a .\images\sources\Cross_Calatrava.png -cvb all -X1
 
 ## Images with a lot of details
 
-It is not recommended to convert an image with a lot of details. However, you can "trick" the algorithm by setting the midpoint brightness to 0, so the brightest character is always used (or only use one character) and then print the colors.
+It is not recommended to convert an image with a lot of details. However, you can "trick" the algorithm by setting the midpoint brightness to 0, so the brightest character is used in almost every block that is not completely black (or only use one character) and then print the colors.
 
 ```bash
 l2a palm.jpg -c -m 0 --center --chars "8"
