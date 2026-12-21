@@ -116,7 +116,7 @@ Objects returned from WASM must be released with `.free()`, and image blob URLs 
 
 ## Tests
 
-All tests are integration tests in `tests/`. They run the CLI with `cargo run` and compare its full stdout, including the `--verbose` header, with ASCII art stored in the test. Consequences:
+All tests are integration tests in `tests/`. `skip_chars.rs` uses the library to check that skipping characters gives the same result as comparing all of them. The others run the CLI with `cargo run` and compare its full stdout, including the `--verbose` header, with ASCII art stored in the test. Consequences:
 
 - Changing any verbose message, the default characters, the font or the filters breaks them. Update the expected output only when the change is intended.
 - Trailing spaces in the expected strings matter; do not let an editor strip them.
@@ -128,7 +128,7 @@ All tests are integration tests in `tests/`. They run the CLI with `cargo run` a
 
 - Check it from `math_proofs/` with `lake build`. The first time, run `lake exe cache get` before, or it compiles all of Mathlib.
 - It proves the algorithm with exact numbers, not the Rust code or the rounding of `f32`. If you change a search or a formula in `proc_block.rs`, check that the definitions still match.
-- The fast search it proves (skipping characters by their maximum score) is not in `src/` yet.
+- The fast search it proves (skipping characters by their maximum score) is used by `dot_prod`. `cos` does not use it yet.
 - Keep the notice that says that no human has reviewed it until the user says otherwise.
 
 ## Git and releases

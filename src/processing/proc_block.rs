@@ -1,5 +1,9 @@
 use crate::core::types::{Algorithm, CharInfo, FontBitmap};
 
+/// Extra score per pixel added to the maximum score of a character.
+/// It has to be bigger than the rounding errors, so the best character is never skipped
+const MAX_SCORE_MARGIN: f32 = 1e-3;
+
 // Matches a block of pixels with a character
 pub fn match_block_with_char<'a>(
     block: &[f32],
@@ -18,8 +22,30 @@ pub fn match_block_with_char<'a>(
     }
 }
 
+/// Multiplies each pixel of the block by its equivalent in the character and adds everything
+fn dot_product(block: &[f32], char_info: &CharInfo) -> f32 {
+    let mut result = 0.0;
+    for i in 0..char_info.data.len() {
+        result += block[i] * char_info.data[i];
+    }
+
+    result
+}
+
+/// The highest dot product that a character can have with a block, without comparing the pixels.
+/// It would only be reached if both had exactly the same shape.
+/// The proof is in `math_proofs/MathProofs/Limit.lean`
+fn max_dot_product(block_mean: f32, block_std: f32, char_info: &CharInfo) -> f32 {
+    let max_per_pixel = block_mean * char_info.mean + block_std * char_info.std;
+
+    (max_per_pixel + MAX_SCORE_MARGIN) * char_info.data.len() as f32
+}
+
 /// Dot Product algorithm for matching a block of pixels with a character
 /// Custom algorithm that multiplies the brightness values of the block and the character
+///
+/// The characters that can't beat the best score are skipped. The result is the same as
+/// comparing all of them (the proof is in `math_proofs/MathProofs/Skip.lean`)
 fn dot_prod<'a>(
     block: &[f32],
     font: &'a FontBitmap,
@@ -36,25 +62,42 @@ fn dot_prod<'a>(
         return &font.data[font.data.len() - 1];
     }
 
-    let mut best_match = &font.data[0];
-    let mut best_match_value = f32::MIN;
-    let cell_size = font.cell_size();
+    // Calculate mean and standard deviation of the block
+    let cell_size_f = font.cell_size() as f32;
+    let block_mean = block.iter().sum::<f32>() / cell_size_f;
+    let block_std =
+        (block.iter().map(|&x| (x - block_mean).powi(2)).sum::<f32>() / cell_size_f).sqrt();
 
-    for char in &font.data {
-        let mut match_value = 0.0;
-        for i in 0..cell_size {
-            // Add the value of the pixel to the match value (the block brightness multiplied by the character's brightness in a given position)
-            match_value += block[i] * char.data[i];
-        }
-
-        // If the match value is greater than the best match value, update the best match
-        if match_value > best_match_value {
-            best_match_value = match_value;
-            best_match = char;
+    // Start with the character with the highest maximum, as it is usually a good match
+    let mut first_index = 0;
+    let mut highest_max = f32::MIN;
+    for (i, char) in font.data.iter().enumerate() {
+        let max_value = max_dot_product(block_mean, block_std, char);
+        if max_value > highest_max {
+            highest_max = max_value;
+            first_index = i;
         }
     }
 
-    best_match
+    let mut best_index = first_index;
+    let mut best_match_value = dot_product(block, &font.data[first_index]);
+
+    for (i, char) in font.data.iter().enumerate() {
+        // Skip the characters that can't beat the best match (and the one already compared)
+        if i == first_index || max_dot_product(block_mean, block_std, char) < best_match_value {
+            continue;
+        }
+
+        // If the match value is greater than the best match value, update the best match
+        // If there is a tie, keep the first character of the font
+        let match_value = dot_product(block, char);
+        if match_value > best_match_value || (match_value == best_match_value && i < best_index) {
+            best_match_value = match_value;
+            best_index = i;
+        }
+    }
+
+    &font.data[best_index]
 }
 
 /// Minimum Difference algorithm for matching a block of pixels with a character
