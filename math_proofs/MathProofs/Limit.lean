@@ -8,6 +8,10 @@ dot product is always between two limits, which only need the mean and the stand
 
 `N * (mean b * mean c - std b * std c) ≤ dot b c ≤ N * (mean b * mean c + std b * std c)`
 
+It also proves the lowest sum of squared differences that they can have:
+
+`N * ((mean b - mean c) ^ 2 + (std b - std c) ^ 2) ≤ diffSq b c`
+
 The numbers are exact (`ℝ`), so the rounding of `f32` is not included.
 
 Written by an AI. Lean checks the proofs, but no human has reviewed yet that the definitions
@@ -94,5 +98,37 @@ noncomputable def maxCosine (b c : ι → ℝ) : ℝ := maxDot b c / (norm b * n
 theorem cosine_le_maxCosine [Nonempty ι] (b c : ι → ℝ) : cosine b c ≤ maxCosine b c := by
   unfold cosine maxCosine
   exact div_le_div_of_nonneg_right (dot_le_maxDot b c) (by unfold norm; positivity)
+
+/-- Score of `min_diff_sq`: add the squared differences of the pixels -/
+noncomputable def diffSq (b c : ι → ℝ) : ℝ := ∑ i, (b i - c i) ^ 2
+
+/-- The lowest squared difference that a block and a character can have -/
+noncomputable def minDiffSq (b c : ι → ℝ) : ℝ :=
+  Fintype.card ι * ((mean b - mean c) ^ 2 + (std b - std c) ^ 2)
+
+/-- The sum of the squared pixels only depends on the mean and the standard deviation -/
+theorem sum_sq_eq [Nonempty ι] (b : ι → ℝ) :
+    ∑ i, b i ^ 2 = Fintype.card ι * (mean b ^ 2 + std b ^ 2) := by
+  have hN : (Fintype.card ι : ℝ) ≠ 0 := by positivity
+  have h := dot_eq_brightness_add_shape b b
+  have hs : std b ^ 2 = (∑ i, (b i - mean b) ^ 2) / Fintype.card ι := by
+    unfold std
+    exact Real.sq_sqrt (by positivity)
+  simp only [dot, ← sq] at h
+  rw [h, hs]
+  field_simp
+
+/-- No character can have a squared difference lower than its minimum.
+The squared difference is the sum of the squares minus twice the dot product, so it is a
+consequence of the maximum of the dot product -/
+theorem minDiffSq_le_diffSq [Nonempty ι] (b c : ι → ℝ) : minDiffSq b c ≤ diffSq b c := by
+  have hdiff : diffSq b c = ∑ i, b i ^ 2 + ∑ i, c i ^ 2 - 2 * dot b c := by
+    have e : ∀ i, (b i - c i) ^ 2 = b i ^ 2 + c i ^ 2 - 2 * (b i * c i) := fun i => by ring
+    simp only [diffSq, dot, e, Finset.sum_add_distrib, Finset.sum_sub_distrib, ← Finset.mul_sum]
+  have hmin : minDiffSq b c = ∑ i, b i ^ 2 + ∑ i, c i ^ 2 - 2 * maxDot b c := by
+    rw [sum_sq_eq b, sum_sq_eq c, minDiffSq, maxDot]
+    ring
+  rw [hdiff, hmin]
+  linarith [dot_le_maxDot b c]
 
 end MathProofs

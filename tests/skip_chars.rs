@@ -57,6 +57,27 @@ fn full_cos(block: &[f32], font: &FontBitmap) -> char {
     best_match.char
 }
 
+// Compares every character with the block, without skipping any
+fn full_min_diff_sq(block: &[f32], font: &FontBitmap) -> char {
+    let mut best_match = &font.data[0];
+    let mut less_difference = f32::MAX;
+
+    for char in &font.data {
+        let mut match_value = 0.0;
+        for i in 0..block.len() {
+            let diff = block[i] - char.data[i];
+            match_value += diff * diff;
+        }
+
+        if match_value < less_difference {
+            less_difference = match_value;
+            best_match = char;
+        }
+    }
+
+    best_match.char
+}
+
 #[test]
 fn dot_prod_skips_correctly() {
     check_skips(Algorithm::DotProd, full_dot_prod);
@@ -65,6 +86,11 @@ fn dot_prod_skips_correctly() {
 #[test]
 fn cos_skips_correctly() {
     check_skips(Algorithm::Cos, full_cos);
+}
+
+#[test]
+fn min_diff_sq_skips_correctly() {
+    check_skips(Algorithm::MinDiffSq, full_min_diff_sq);
 }
 
 // Skipping characters must give the same result as comparing all of them

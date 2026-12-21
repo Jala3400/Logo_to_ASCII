@@ -1,8 +1,8 @@
 use crate::core::types::{Algorithm, CharInfo, FontBitmap};
 
-/// Extra score per pixel added to the maximum score of a character.
-/// It has to be bigger than the rounding errors, so the best character is never skipped
-const MAX_SCORE_MARGIN: f32 = 1e-3;
+/// Margin per pixel added to the maximum score of a character, or subtracted from its minimum
+/// difference. It has to be bigger than the rounding errors, so the best character is never skipped
+const SCORE_MARGIN: f32 = 1e-3;
 
 // Matches a block of pixels with a character
 pub fn match_block_with_char<'a>(
@@ -38,7 +38,7 @@ fn dot_product(block: &[f32], char_info: &CharInfo) -> f32 {
 fn max_dot_product(block_mean: f32, block_std: f32, char_info: &CharInfo) -> f32 {
     let max_per_pixel = block_mean * char_info.mean + block_std * char_info.std;
 
-    (max_per_pixel + MAX_SCORE_MARGIN) * char_info.data.len() as f32
+    (max_per_pixel + SCORE_MARGIN) * char_info.data.len() as f32
 }
 
 /// The highest cosine similarity that a character can have with a block.
@@ -133,27 +133,73 @@ fn min_diff<'a>(block: &[f32], font: &'a FontBitmap) -> &'a CharInfo {
     best_match
 }
 
+/// Adds the squared differences between each pixel of the block and its equivalent in the character
+fn squared_difference(block: &[f32], char_info: &CharInfo) -> f32 {
+    let mut result = 0.0;
+    for i in 0..char_info.data.len() {
+        let diff = block[i] - char_info.data[i];
+        result += diff * diff;
+    }
+
+    result
+}
+
+/// The lowest squared difference that a character can have with a block, without comparing the
+/// pixels: the difference of the means plus the difference of the standard deviations.
+/// It would only be reached if both had exactly the same shape.
+/// The proof is in `math_proofs/MathProofs/Limit.lean`
+fn min_squared_difference(block_mean: f32, block_std: f32, char_info: &CharInfo) -> f32 {
+    let mean_diff = block_mean - char_info.mean;
+    let std_diff = block_std - char_info.std;
+    let min_per_pixel = mean_diff * mean_diff + std_diff * std_diff;
+
+    (min_per_pixel - SCORE_MARGIN) * char_info.data.len() as f32
+}
+
 /// Minimum Squared Difference algorithm for matching a block of pixels with a character
 /// Takes into account the squared differences between pixel brightness values
+///
+/// The characters that can't beat the lowest difference are skipped, like in `dot_prod`
 fn min_diff_sq<'a>(block: &[f32], font: &'a FontBitmap) -> &'a CharInfo {
-    let mut best_match = &font.data[0];
-    let mut less_difference = f32::MAX;
-    let cell_size = font.cell_size();
+    // Calculate mean and standard deviation of the block
+    let cell_size_f = font.cell_size() as f32;
+    let block_mean = block.iter().sum::<f32>() / cell_size_f;
+    let block_std =
+        (block.iter().map(|&x| (x - block_mean).powi(2)).sum::<f32>() / cell_size_f).sqrt();
 
-    for char in &font.data {
-        let mut match_value = 0.0;
-        for i in 0..cell_size {
-            let diff = block[i] - char.data[i];
-            match_value += diff * diff;
-        }
-
-        if match_value < less_difference {
-            less_difference = match_value;
-            best_match = char;
+    // Start with the character with the lowest minimum, as it is usually a good match
+    let mut first_index = 0;
+    let mut lowest_min = f32::MAX;
+    for (i, char) in font.data.iter().enumerate() {
+        let min_value = min_squared_difference(block_mean, block_std, char);
+        if min_value < lowest_min {
+            lowest_min = min_value;
+            first_index = i;
         }
     }
 
-    best_match
+    let mut best_index = first_index;
+    let mut less_difference = squared_difference(block, &font.data[first_index]);
+
+    for (i, char) in font.data.iter().enumerate() {
+        // Skip the characters that can't beat the best match (and the one already compared)
+        if i == first_index {
+            continue;
+        }
+        if min_squared_difference(block_mean, block_std, char) > less_difference {
+            continue;
+        }
+
+        // If the difference is lower than the lowest difference, update the best match
+        // If there is a tie, keep the first character of the font
+        let match_value = squared_difference(block, char);
+        if match_value < less_difference || (match_value == less_difference && i < best_index) {
+            less_difference = match_value;
+            best_index = i;
+        }
+    }
+
+    &font.data[best_index]
 }
 
 /// Correlation algorithm for matching a block of pixels with a character
