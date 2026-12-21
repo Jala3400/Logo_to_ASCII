@@ -27,9 +27,48 @@ fn full_dot_prod(block: &[f32], font: &FontBitmap) -> char {
     best_match.char
 }
 
-// Skipping characters must give the same result as comparing all of them
+// Compares every character with the block, without skipping any
+fn full_cos(block: &[f32], font: &FontBitmap) -> char {
+    let mut best_match = &font.data[0];
+    let mut best_sim = f32::MIN;
+
+    let block_norm = block.iter().map(|&x| x * x).sum::<f32>().sqrt();
+    if block_norm == 0.0 {
+        return best_match.char;
+    }
+
+    for char in &font.data {
+        if char.norm == 0.0 {
+            continue;
+        }
+
+        let mut dot_product = 0.0;
+        for i in 0..block.len() {
+            dot_product += block[i] * char.data[i];
+        }
+        let sim_value = dot_product / (block_norm * char.norm);
+
+        if sim_value > best_sim {
+            best_sim = sim_value;
+            best_match = char;
+        }
+    }
+
+    best_match.char
+}
+
 #[test]
 fn dot_prod_skips_correctly() {
+    check_skips(Algorithm::DotProd, full_dot_prod);
+}
+
+#[test]
+fn cos_skips_correctly() {
+    check_skips(Algorithm::Cos, full_cos);
+}
+
+// Skipping characters must give the same result as comparing all of them
+fn check_skips(algorithm: Algorithm, full_search: fn(&[f32], &FontBitmap) -> char) {
     let font = font::default_font().unwrap();
 
     for path in [
@@ -64,18 +103,12 @@ fn dot_prod_skips_correctly() {
                         }
 
                         // The block is not marked as dark or full, so it is always compared
-                        let fast = match_block_with_char(
-                            &block,
-                            &font_bitmap,
-                            1,
-                            0,
-                            &Algorithm::DotProd,
-                        );
+                        let fast = match_block_with_char(&block, &font_bitmap, 1, 0, &algorithm);
 
                         assert_eq!(
                             fast.char,
-                            full_dot_prod(&block, &font_bitmap),
-                            "{path}, block {x}x{y}, {dict:?}, midpoint {midpoint_brightness}"
+                            full_search(&block, &font_bitmap),
+                            "{algorithm:?}, {path}, block {x}x{y}, {dict:?}, midpoint {midpoint_brightness}"
                         );
                     }
                 }

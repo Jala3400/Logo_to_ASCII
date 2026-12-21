@@ -41,6 +41,17 @@ fn max_dot_product(block_mean: f32, block_std: f32, char_info: &CharInfo) -> f32
     (max_per_pixel + MAX_SCORE_MARGIN) * char_info.data.len() as f32
 }
 
+/// The highest cosine similarity that a character can have with a block.
+/// It is the maximum dot product divided by the magnitudes, like the cosine similarity itself
+fn max_cosine_similarity(
+    block_mean: f32,
+    block_std: f32,
+    block_norm: f32,
+    char_info: &CharInfo,
+) -> f32 {
+    max_dot_product(block_mean, block_std, char_info) / (block_norm * char_info.norm)
+}
+
 /// Dot Product algorithm for matching a block of pixels with a character
 /// Custom algorithm that multiplies the brightness values of the block and the character
 ///
@@ -187,6 +198,8 @@ fn correlation<'a>(block: &[f32], font: &'a FontBitmap) -> &'a CharInfo {
 
 /// Cosine Similarity algorithm for matching a block of pixels with a character
 /// Different from correlation as it takes into account the brightness level, not only the pattern structure
+///
+/// The characters that can't beat the best similarity are skipped, like in `dot_prod`
 fn cosine_similarity<'a>(
     block: &[f32],
     font: &'a FontBitmap,
@@ -204,10 +217,6 @@ fn cosine_similarity<'a>(
         return &font.data[font.data.len() - 1];
     }
 
-    let mut best_match = &font.data[0];
-    let mut best_sim = f32::MIN;
-    let cell_size = font.cell_size();
-
     // Calculate the norm (magnitude) of the block
     let block_norm = block.iter().map(|&x| x * x).sum::<f32>().sqrt();
 
@@ -216,26 +225,57 @@ fn cosine_similarity<'a>(
         return &font.data[0];
     }
 
-    for char in &font.data {
-        // Skip if character has zero magnitude
+    // Calculate mean and standard deviation of the block
+    let cell_size_f = font.cell_size() as f32;
+    let block_mean = block.iter().sum::<f32>() / cell_size_f;
+    let block_std =
+        (block.iter().map(|&x| (x - block_mean).powi(2)).sum::<f32>() / cell_size_f).sqrt();
+
+    // Start with the character with the highest maximum, as it is usually a good match
+    // Characters with zero magnitude are skipped
+    let mut first_index = None;
+    let mut highest_max = f32::MIN;
+    for (i, char) in font.data.iter().enumerate() {
         if char.norm == 0.0 {
             continue;
         }
 
-        // Calculate normalized cross-correlation: Σ(block * char) / (||block|| * ||char||)
-        let mut dot_product = 0.0;
-        for i in 0..cell_size {
-            dot_product += block[i] * char.data[i];
-        }
-        let sim_value = dot_product / (block_norm * char.norm);
-
-        if sim_value > best_sim {
-            best_sim = sim_value;
-            best_match = char;
+        let max_value = max_cosine_similarity(block_mean, block_std, block_norm, char);
+        if max_value > highest_max {
+            highest_max = max_value;
+            first_index = Some(i);
         }
     }
 
-    best_match
+    // If no character can be compared, return the first one
+    let first_index = match first_index {
+        Some(i) => i,
+        None => return &font.data[0],
+    };
+
+    let mut best_index = first_index;
+    let mut best_sim =
+        dot_product(block, &font.data[first_index]) / (block_norm * font.data[first_index].norm);
+
+    for (i, char) in font.data.iter().enumerate() {
+        // Skip the characters that can't beat the best match (and the one already compared)
+        if i == first_index || char.norm == 0.0 {
+            continue;
+        }
+        if max_cosine_similarity(block_mean, block_std, block_norm, char) < best_sim {
+            continue;
+        }
+
+        // Calculate normalized cross-correlation: Σ(block * char) / (||block|| * ||char||)
+        // If there is a tie, keep the first character of the font
+        let sim_value = dot_product(block, char) / (block_norm * char.norm);
+        if sim_value > best_sim || (sim_value == best_sim && i < best_index) {
+            best_sim = sim_value;
+            best_index = i;
+        }
+    }
+
+    &font.data[best_index]
 }
 
 /// Gradient algorithm for matching a block of pixels with a character
