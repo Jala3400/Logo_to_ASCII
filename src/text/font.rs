@@ -126,7 +126,6 @@ pub fn build_font_bitmap(font: &Font<'_>, config: &ImageConfig) -> Result<FontBi
         let character_string = characters[i].to_string();
         draw_text_mut(&mut img, color, 0, 0, scale, &font, &character_string);
 
-        let mut bright_pixels = 0;
         let mut avg_brightness = 0.0;
         let mut sum = 0.0;
         let mut sum_squares = 0.0;
@@ -138,9 +137,6 @@ pub fn build_font_bitmap(font: &Font<'_>, config: &ImageConfig) -> Result<FontBi
                 let brightness = calculate_brightness(pixel);
                 avg_brightness += brightness;
                 let custom_brightness = brightness - 0.5;
-                if custom_brightness > 0.0 {
-                    bright_pixels += 1;
-                }
                 character[y as usize * width + x as usize] = custom_brightness;
                 sum += custom_brightness;
                 sum_squares += custom_brightness * custom_brightness;
@@ -154,7 +150,6 @@ pub fn build_font_bitmap(font: &Font<'_>, config: &ImageConfig) -> Result<FontBi
         let char_info = CharInfo {
             char: characters[i],
             data: character,
-            min: bright_pixels / 2,
             avg_brightness: avg_brightness / pixel_count,
             norm,
             mean,

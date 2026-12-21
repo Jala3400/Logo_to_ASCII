@@ -84,7 +84,6 @@ impl FontBitmap {
 ///
 /// * char - The character itself
 /// * data - The bitmap of the character as a vector of brightness values
-/// * min - The minimum brightness threshold for this character, calculated as half of the total bright blocks
 /// * avg_brightness - The average brightness of the character, used for gradient-based algorithms. Ranges from 0 to 1.
 /// * norm - The L2 norm (magnitude) of the character data, used for cosine similarity algorithm
 /// * mean - The mean brightness of the character data, used for correlation algorithm
@@ -92,7 +91,6 @@ impl FontBitmap {
 pub struct CharInfo {
     pub char: char,
     pub data: Vec<f32>,
-    pub min: usize,
     pub avg_brightness: f32,
     pub norm: f32,
     pub mean: f32,
