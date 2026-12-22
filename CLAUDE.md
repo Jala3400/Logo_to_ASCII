@@ -74,6 +74,7 @@ Things the code relies on:
 ## CLI and WASM differences
 
 - `clap`, `font-kit` and `enable-ansi-support` are native-only dependencies; `wasm-bindgen` and `serde-wasm-bindgen` are WASM-only. Gate shared code with `#[cfg(target_arch = "wasm32")]`, or `cfg_attr` for clap derives as in `types.rs`.
+- `.cargo/config.toml` enables `simd128` for the WASM target only (native builds are unaffected). It also switches `jpeg-decoder` to its SIMD path, so JPEGs decode slightly differently than in a WASM build without it.
 - System fonts and font files work only in the CLI. WASM always renders with the embedded Ubuntu Mono Nerd Font, whatever `font_name` says; there, `font_name` only labels the output.
 - CLI images print ASCII to stdout. CLI GIFs print JSON (`GifOutput`: font, width, height, frames).
 - `--verbose` also prints to stdout, so it makes the GIF JSON invalid.
