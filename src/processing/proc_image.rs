@@ -223,6 +223,11 @@ fn read_block_row(
     let raw_image = img.as_raw();
     let raw_texture = texture.as_raw();
     let texture_width = texture.width() as usize;
+    let width = conversion_info.width;
+
+    // The brightness of one line of the image. It is calculated in a single loop,
+    // which the compiler can turn into SIMD, and then copied to each block
+    let mut line = vec![0.0f32; width];
 
     // The block height might be greater than the character height, so iterate by the
     // font_height but calculate the coordinates with the vertical_step.
@@ -231,27 +236,27 @@ fn read_block_row(
         if iy >= conversion_info.height {
             break;
         }
-        let image_row = iy * conversion_info.width * 4;
-        let texture_row = iy * texture_width * 4;
+
+        let image_line = &raw_image[iy * width * 4..(iy + 1) * width * 4];
+        for ix in 0..width {
+            let p = &image_line[ix * 4..ix * 4 + 4];
+            let pixel = Rgba([p[0], p[1], p[2], p[3]]);
+            line[ix] = calc_custom_brightness(&pixel, config);
+        }
 
         for x in 0..conversion_info.num_blocks_x {
-            let block_row = x * conversion_info.cell_size + by * font.width;
+            // The last block might be cut by the edge of the image
+            let start = x * font.width;
+            let end = (start + font.width).min(width);
+            let block_line = x * conversion_info.cell_size + by * font.width;
+            brightness[block_line..block_line + end - start].copy_from_slice(&line[start..end]);
 
-            for bx in 0..font.width {
-                let ix = x * font.width + bx;
-                if ix >= conversion_info.width {
-                    break;
-                }
-
-                let i = image_row + ix * 4;
-                let p = &raw_image[i..i + 4];
-                let pixel = Rgba([p[0], p[1], p[2], p[3]]);
-                brightness[block_row + bx] = calc_custom_brightness(&pixel, config);
-
-                if let Some(colors) = colors {
-                    let t = texture_row + ix * 4;
+            if let Some(colors) = colors {
+                let texture_line = iy * texture_width * 4;
+                for ix in start..end {
+                    let t = texture_line + ix * 4;
                     let c = &raw_texture[t..t + 3];
-                    colors[block_row + bx] = (c[0], c[1], c[2]);
+                    colors[block_line + ix - start] = (c[0], c[1], c[2]);
                 }
             }
         }
