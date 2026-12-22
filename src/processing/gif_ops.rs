@@ -1,6 +1,8 @@
-use crate::core::errors::L2aError;
-use image::{codecs::gif::GifDecoder, AnimationDecoder, ImageDecoder, RgbaImage};
-use std::io::Read;
+use image::{
+    codecs::gif::GifDecoder, io::Reader as ImageReader, AnimationDecoder, Delay, ImageDecoder,
+    ImageError, ImageFormat, RgbaImage,
+};
+use std::io::{BufRead, Read, Seek};
 
 /// A composited GIF frame ready for processing.
 /// `delay` is kept for lossless GIF re-encoding; `delay_ms` is for players.
@@ -21,7 +23,7 @@ pub struct ProcessedGifFrame {
 /// Decode and composite all frames sequentially.
 /// Compositing must be sequential because each frame may be a
 /// partial update on top of the previous canvas.
-pub fn composite_gif_frames<R: Read>(reader: R) -> Result<Vec<RawGifFrame>, L2aError> {
+pub fn composite_gif_frames<R: Read>(reader: R) -> Result<Vec<RawGifFrame>, ImageError> {
     let decoder = GifDecoder::new(reader)?;
     let (width, height) = decoder.dimensions();
     let mut canvas = RgbaImage::new(width, height);
@@ -63,4 +65,52 @@ pub fn composite_gif_frames<R: Read>(reader: R) -> Result<Vec<RawGifFrame>, L2aE
     }
 
     Ok(frames)
+}
+
+/// Decodes all the frames of the texture of a GIF, which can be another GIF or a still image.
+/// The format is guessed from the content.
+pub fn decode_gif_texture<R: BufRead + Seek>(reader: R) -> Result<Vec<RawGifFrame>, ImageError> {
+    let reader = ImageReader::new(reader).with_guessed_format()?;
+
+    if reader.format() == Some(ImageFormat::Gif) {
+        return composite_gif_frames(reader.into_inner());
+    }
+
+    // A still image is like a GIF with a single frame, so its delay does not matter
+    let image = reader.decode()?.to_rgba8();
+    Ok(vec![RawGifFrame {
+        image,
+        delay_ms: 0,
+        delay: Delay::from_numer_denom_ms(0, 1),
+    }])
+}
+
+/// Plays a GIF and its texture at the same time, and returns the index of the
+/// texture frame that is on screen when each frame of the GIF starts.
+///
+/// The texture starts again when it ends. If it has no frames, there are no indexes.
+pub fn match_texture_frames(frames: &[RawGifFrame], texture: &[RawGifFrame]) -> Vec<usize> {
+    if texture.is_empty() {
+        return Vec::new();
+    }
+
+    let mut indexes = Vec::with_capacity(frames.len());
+    let mut time = 0;
+
+    let mut index = 0;
+    // Delays can be 0. Here they count as 1 ms, so no frame is skipped and the loop always ends
+    let mut texture_frame_end = texture[index].delay_ms.max(1);
+
+    for frame in frames {
+        // Advance the texture until the frame that is on screen now
+        while texture_frame_end <= time {
+            index = (index + 1) % texture.len();
+            texture_frame_end += texture[index].delay_ms.max(1);
+        }
+
+        indexes.push(index);
+        time += frame.delay_ms.max(1);
+    }
+
+    indexes
 }

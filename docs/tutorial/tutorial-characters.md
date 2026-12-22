@@ -23,7 +23,7 @@ You can specify multiple sets by separating them with a comma, like `-d box_all,
 
 The possible dicts are:
 
-- `default`: The default set, used as an option to mix with the other ones. `.·'qpbd8`
+- `simple`: The default set, used as an option to mix with the other ones. `.·'qpbd8`
 - `all`: All ASCII printable characters, from 32 to 126. `.-',:_~";!^r+><=*?|\L/icl)(Tv7ztJsY1x{Inuf}][CFjo23ya5SVeZ4wPhmkXGE$69qpAKbdUOgHD8RMW0&#%QNB@` (`included)
 - `symbols`: A few symbols. `.-':¡!+=@`
 - `blocks`: Blocks with different shades. `░▒▓█`
@@ -52,10 +52,10 @@ l2a Cross_Calatrava.png -d box_double_all -a " .-'"
 ![Cross of Calatrava box_double_all](../../images/ascii/cross_dict_box_double_all_add.png)
 
 ```bash
-l2a Cross_Calatrava.png -d box_all, default
+l2a Cross_Calatrava.png -d box_all, simple
 ```
 
-![Cross of Calatrava box_double](../../images/ascii/cross_dict_box_all_default.png)
+![Cross of Calatrava box_double](../../images/ascii/cross_dict_box_all_simple.png)
 
 ## Related
 

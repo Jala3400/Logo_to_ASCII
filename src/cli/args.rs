@@ -193,6 +193,15 @@ pub struct Args {
     )]
     pub print_color: bool,
 
+    /// Path of the image to take the colors from. It is scaled to cover the whole image. GIFs can use another GIF (requires `--print-color`)
+    #[arg(
+        short = 'T',
+        long,
+        requires = "print_color",
+        help_heading = "Borders and Colors"
+    )]
+    pub texture: Option<String>,
+
     /// Draws borders on the image according to the specified policy. You can specify multiple policies.
     #[arg(short, long = "borders", num_args = 1.., value_delimiter = ',', value_enum, help_heading = "Borders and Colors")]
     pub border_criteria: Option<Vec<BorderCriteria>>,
@@ -231,7 +240,7 @@ pub struct Args {
 
     // Algorithm and Misc
     /// Algorithm used to match blocks to characters
-    #[arg(short = 'A', long = "alg", value_enum, default_value_t = Algorithm::MaxProd, help_heading = "Algorithm and Misc")]
+    #[arg(short = 'A', long = "alg", value_enum, default_value_t = Algorithm::Cos, help_heading = "Algorithm and Misc")]
     pub algorithm: Algorithm,
 
     /// Print information about the image

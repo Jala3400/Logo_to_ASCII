@@ -1,5 +1,5 @@
 <div>
-<img src="./images/ascii/cross_dict_box_all.png" height="400"/>
+<img src="./images/ascii/cross_dict_box_all_texture.png" height="400"/>
 <img src="./images/ascii/tentacles_b_all_c_padx1.png" height="400"/>
 </div>
 
@@ -65,6 +65,7 @@ For more options, see the [Tutorial](docs/tutorial.md).
   - [Characters](docs/tutorial/tutorial-characters.md)
   - [Preprocessing](docs/tutorial/tutorial-preprocessing.md)
   - [Size and Position](docs/tutorial/tutorial-size-position.md)
+  - [Textures](docs/tutorial/tutorial-textures.md)
   - [Format tutorial](docs/tutorial/tutorial-format.md)
 - [How It Works](docs/how-it-works.md)
 - [FAQ](docs/faq.md)

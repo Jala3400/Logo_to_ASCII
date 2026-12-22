@@ -5,7 +5,8 @@ use cli::args::Args;
 use enable_ansi_support::enable_ansi_support;
 use image::{
     codecs::gif::{GifEncoder, Repeat},
-    Frame,
+    io::Reader as ImageReader,
+    DynamicImage, Frame, ImageError, RgbaImage,
 };
 use logo_to_ascii::{
     core::{
@@ -14,9 +15,10 @@ use logo_to_ascii::{
         types::{FontBitmap, GifFrame, GifOutput},
     },
     process_gif, process_image,
-    processing::gif_ops::composite_gif_frames,
+    processing::gif_ops::{composite_gif_frames, decode_gif_texture, RawGifFrame},
     text::font,
 };
+use std::{fs::File, io::BufReader};
 
 fn main() {
     if let Err(e) = run() {
@@ -38,6 +40,7 @@ fn run() -> Result<(), L2aError> {
     // Extract CLI-only fields before consuming args
     let path = args.image_path.clone();
     let output = args.output.clone();
+    let texture_path = args.texture.clone();
 
     // Convert CLI args into the core config and run the pipeline
     let config = ImageConfig::from(args);
@@ -50,23 +53,62 @@ fn run() -> Result<(), L2aError> {
         .unwrap_or(false);
 
     if is_gif {
-        process_gif_file(&path, output, config, &font_bitmap)?;
+        process_gif_file(&path, texture_path, output, config, &font_bitmap)?;
     } else {
-        process_image_file(&path, output, config, &font_bitmap)?;
+        process_image_file(&path, texture_path, output, config, &font_bitmap)?;
     }
 
     Ok(())
 }
 
+/// Opens an image. If it fails, the error says which file could not be opened.
+fn open_image(path: &str) -> Result<RgbaImage, L2aError> {
+    match decode_image(path) {
+        Ok(img) => Ok(img.to_rgba8()),
+        Err(source) => Err(L2aError::OpenImage {
+            path: path.to_string(),
+            source,
+        }),
+    }
+}
+
+/// Decodes an image looking at the content of the file, because its extension could be wrong.
+fn decode_image(path: &str) -> Result<DynamicImage, ImageError> {
+    let reader = ImageReader::open(path)?;
+    let reader = reader.with_guessed_format()?;
+    reader.decode()
+}
+
+/// Opens the texture of a GIF, which can be another GIF or a still image.
+fn open_gif_texture(path: &str) -> Result<Vec<RawGifFrame>, L2aError> {
+    let frames = match File::open(path) {
+        Ok(file) => decode_gif_texture(BufReader::new(file)),
+        Err(e) => Err(ImageError::IoError(e)),
+    };
+
+    match frames {
+        Ok(frames) => Ok(frames),
+        Err(source) => Err(L2aError::OpenImage {
+            path: path.to_string(),
+            source,
+        }),
+    }
+}
+
 fn process_gif_file(
     path: &str,
+    texture_path: Option<String>,
     output: Option<String>,
     config: ImageConfig,
     font_bitmap: &FontBitmap,
 ) -> Result<(), L2aError> {
     let file = std::fs::File::open(path)?;
     let raw_frames = composite_gif_frames(file)?;
-    let processed = process_gif(raw_frames, &config, font_bitmap)?;
+    let texture = match texture_path {
+        Some(texture_path) => Some(open_gif_texture(&texture_path)?),
+        None => None,
+    };
+    let processed = process_gif(raw_frames, texture.as_deref(), &config, font_bitmap)?;
 
     let font_label = config
         .font_name
@@ -122,13 +164,18 @@ fn process_gif_file(
 
 fn process_image_file(
     path: &str,
+    texture_path: Option<String>,
     output: Option<String>,
     config: ImageConfig,
     font_bitmap: &FontBitmap,
 ) -> Result<(), L2aError> {
     // Load the image only when it is not a GIF
-    let img = image::open(path)?.to_rgba8();
-    let (ascii, processed_img) = process_image(img, config, font_bitmap)?;
+    let img = open_image(path)?;
+    let texture = match texture_path {
+        Some(texture_path) => Some(open_image(&texture_path)?),
+        None => None,
+    };
+    let (ascii, processed_img) = process_image(img, texture.as_ref(), config, font_bitmap)?;
 
     // Print the ASCII art
     print!("{}", ascii);

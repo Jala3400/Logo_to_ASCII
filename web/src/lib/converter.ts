@@ -13,6 +13,9 @@ import {
     originalImageUrl,
     processedGif,
     processedImageUrl,
+    textureFile,
+    TextureSource,
+    textureSource,
     wasmReady,
 } from "./stores";
 import {
@@ -24,6 +27,9 @@ import {
 } from "./wasm";
 
 let debounceTimer: ReturnType<typeof setTimeout> | null = null;
+
+/** Start of the errors thrown by the WASM module when the texture is not valid (see `wasm.rs`) */
+const TEXTURE_ERROR = "Failed to open the texture";
 
 /**
  * Update a single config field and re-run conversion.
@@ -37,10 +43,19 @@ export function updateConfig<K extends keyof L2aConfig>(
 }
 
 /**
- * Reset config to defaults.
+ * Choose where the colors are taken from and re-run conversion.
+ */
+export function setTextureSource(source: TextureSource): void {
+    textureSource.set(source);
+    runConversion();
+}
+
+/**
+ * Reset config to defaults. The texture file is kept, so it can be selected again.
  */
 export function resetConfig(): void {
     config.set({ ...DEFAULT_CONFIG });
+    textureSource.set(TextureSource.Processed);
     runConversion();
 }
 
@@ -57,14 +72,41 @@ export async function initialize(): Promise<void> {
 }
 
 export function loadFile(file: File): void {
+    // Dropped files can be of any type
+    if (!file.type.startsWith("image/")) {
+        errorMessage.set(`'${file.name}' is not an image`);
+        return;
+    }
+
     isConverting.set(true);
     errorMessage.set(null);
 
     if (file.type === "image/gif") {
         loadGif(file);
-    } else if (file.type.startsWith("image/")) {
+    } else {
         loadImage(file);
     }
+}
+
+/**
+ * Load the image or GIF used as the texture, and take the colors from it.
+ */
+export function loadTexture(file: File): void {
+    if (!file.type.startsWith("image/")) {
+        errorMessage.set(`'${file.name}' is not an image`);
+        return;
+    }
+
+    const reader = new FileReader();
+    reader.onload = () => {
+        const bytes = new Uint8Array(reader.result as ArrayBuffer);
+        textureFile.set({ name: file.name, bytes });
+        textureSource.set(TextureSource.File);
+
+        // Trigger conversion
+        runConversion(0);
+    };
+    reader.readAsArrayBuffer(file);
 }
 
 /**
@@ -132,11 +174,37 @@ async function doConvert(): Promise<void> {
             await doConvertGif();
         }
     } catch (e) {
+        // If only the texture is wrong, keep the image and convert it without the texture
+        if (String(e).startsWith(TEXTURE_ERROR)) {
+            textureFile.set(null);
+            textureSource.set(TextureSource.Processed);
+            await doConvert();
+            errorMessage.set(String(e));
+            return;
+        }
+
         errorMessage.set(`Conversion failed: ${e}`);
         fileType.set(FileType.None);
         clearAllData();
     } finally {
         isConverting.set(false);
+    }
+}
+
+/**
+ * Get the image to take the colors from, or null to use the ones of the processed image.
+ */
+function getTextureBytes(original: Uint8Array): Uint8Array | null {
+    // The texture is only used to print the colors
+    if (!get(config).print_color) return null;
+
+    switch (get(textureSource)) {
+        case TextureSource.Original:
+            return original;
+        case TextureSource.File:
+            return get(textureFile)?.bytes ?? null;
+        default:
+            return null;
     }
 }
 
@@ -146,7 +214,7 @@ async function doConvertImage(): Promise<void> {
 
     const cfg = get(config);
 
-    const result = await convertImage(bytes, cfg);
+    const result = await convertImage(bytes, cfg, getTextureBytes(bytes));
 
     // Clear previous processed image URL to avoid memory leaks
     const prevProcessedImgUrl = get(processedImageUrl);
@@ -162,7 +230,7 @@ async function doConvertGif(): Promise<void> {
 
     const cfg = get(config);
 
-    const result = await convertGif(bytes, cfg);
+    const result = await convertGif(bytes, cfg, getTextureBytes(bytes));
 
     // Clear previous processed GIF URLs to avoid memory leaks
     clearGifUrls();
