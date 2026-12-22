@@ -4,23 +4,21 @@ use logo_to_ascii::{
         types::{Algorithm, BlockInfo, BuiltInCharSet, FontBitmap},
     },
     processing::{
-        proc_block::match_block_with_char,
+        proc_block::{absolute_difference, dot_product, match_block_with_char, squared_difference},
         proc_pixel::{calc_custom_brightness, calc_statistics},
     },
     text::font,
 };
 
-// Compares every character with the block, without skipping any
-fn full_dot_prod(block: &[f32], font: &FontBitmap) -> char {
+// The searches below compare every character with the block, without skipping any.
+// They use the same functions as the library to compare, so the rounding is the same
+
+fn full_dot_prod(block: &BlockInfo, font: &FontBitmap) -> char {
     let mut best_match = &font.data[0];
     let mut best_match_value = f32::MIN;
 
     for char in &font.data {
-        let mut match_value = 0.0;
-        for i in 0..block.len() {
-            match_value += block[i] * char.data[i];
-        }
-
+        let match_value = dot_product(block, char);
         if match_value > best_match_value {
             best_match_value = match_value;
             best_match = char;
@@ -30,13 +28,11 @@ fn full_dot_prod(block: &[f32], font: &FontBitmap) -> char {
     best_match.char
 }
 
-// Compares every character with the block, without skipping any
-fn full_cos(block: &[f32], font: &FontBitmap) -> char {
+fn full_cos(block: &BlockInfo, font: &FontBitmap) -> char {
     let mut best_match = &font.data[0];
     let mut best_sim = f32::MIN;
 
-    let block_norm = block.iter().map(|&x| x * x).sum::<f32>().sqrt();
-    if block_norm == 0.0 {
+    if block.norm == 0.0 {
         return best_match.char;
     }
 
@@ -45,12 +41,7 @@ fn full_cos(block: &[f32], font: &FontBitmap) -> char {
             continue;
         }
 
-        let mut dot_product = 0.0;
-        for i in 0..block.len() {
-            dot_product += block[i] * char.data[i];
-        }
-        let sim_value = dot_product / (block_norm * char.norm);
-
+        let sim_value = dot_product(block, char) / (block.norm * char.norm);
         if sim_value > best_sim {
             best_sim = sim_value;
             best_match = char;
@@ -60,17 +51,12 @@ fn full_cos(block: &[f32], font: &FontBitmap) -> char {
     best_match.char
 }
 
-// Compares every character with the block, without skipping any
-fn full_min_diff(block: &[f32], font: &FontBitmap) -> char {
+fn full_min_diff(block: &BlockInfo, font: &FontBitmap) -> char {
     let mut best_match = &font.data[0];
     let mut less_difference = f32::MAX;
 
     for char in &font.data {
-        let mut match_value = 0.0;
-        for i in 0..block.len() {
-            match_value += (block[i] - char.data[i]).abs();
-        }
-
+        let match_value = absolute_difference(block, char);
         if match_value < less_difference {
             less_difference = match_value;
             best_match = char;
@@ -80,18 +66,12 @@ fn full_min_diff(block: &[f32], font: &FontBitmap) -> char {
     best_match.char
 }
 
-// Compares every character with the block, without skipping any
-fn full_min_diff_sq(block: &[f32], font: &FontBitmap) -> char {
+fn full_min_diff_sq(block: &BlockInfo, font: &FontBitmap) -> char {
     let mut best_match = &font.data[0];
     let mut less_difference = f32::MAX;
 
     for char in &font.data {
-        let mut match_value = 0.0;
-        for i in 0..block.len() {
-            let diff = block[i] - char.data[i];
-            match_value += diff * diff;
-        }
-
+        let match_value = squared_difference(block, char);
         if match_value < less_difference {
             less_difference = match_value;
             best_match = char;
@@ -122,7 +102,7 @@ fn min_diff_sq_skips_correctly() {
 }
 
 // Skipping characters must give the same result as comparing all of them
-fn check_skips(algorithm: Algorithm, full_search: fn(&[f32], &FontBitmap) -> char) {
+fn check_skips(algorithm: Algorithm, full_search: fn(&BlockInfo, &FontBitmap) -> char) {
     let font = font::default_font().unwrap();
 
     for path in [
@@ -176,7 +156,7 @@ fn check_skips(algorithm: Algorithm, full_search: fn(&[f32], &FontBitmap) -> cha
 
                         assert_eq!(
                             fast.char,
-                            full_search(&block, &font_bitmap),
+                            full_search(&block_info, &font_bitmap),
                             "{algorithm:?}, {path}, block {x}x{y}, {dict:?}, midpoint {midpoint_brightness}"
                         );
                     }

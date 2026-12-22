@@ -99,3 +99,44 @@ pub fn calc_statistics(sum: f32, sum_squares: f32, pixel_count: f32) -> (f32, f3
 
     (mean, std, norm)
 }
+
+/// Number of separate sums in `grouped_sum`
+const GROUP: usize = 8;
+
+/// Adds `term(a[i], b[i])` for every `i`. Both slices must have the same length.
+///
+/// A single sum has to wait for each addition to finish before starting the next one. With
+/// several separate sums, the processor can do several additions at the same time, and the
+/// compiler can use SIMD. The order of the additions changes, so the rounding can be slightly
+/// different from adding everything in order
+#[inline(always)]
+pub fn grouped_sum(a: &[f32], b: &[f32], term: impl Fn(f32, f32) -> f32) -> f32 {
+    debug_assert_eq!(a.len(), b.len());
+    let mut sums = [0.0f32; GROUP];
+
+    // `chunks_exact` gives groups of exactly GROUP values, so the compiler doesn't need bounds
+    // checks and can use SIMD. Calculating the indices by hand was twice as slow
+    let a_groups = a.chunks_exact(GROUP);
+    let b_groups = b.chunks_exact(GROUP);
+    let a_rest = a_groups.remainder();
+    let b_rest = b_groups.remainder();
+
+    // Value 0 goes to sum 0, value 1 to sum 1 ... value 8 to sum 0 again
+    for (a_group, b_group) in a_groups.zip(b_groups) {
+        for lane in 0..GROUP {
+            sums[lane] += term(a_group[lane], b_group[lane]);
+        }
+    }
+
+    // The values left over when the length is not a multiple of GROUP
+    let mut result = 0.0;
+    for i in 0..a_rest.len() {
+        result += term(a_rest[i], b_rest[i]);
+    }
+
+    for lane in 0..GROUP {
+        result += sums[lane];
+    }
+
+    result
+}

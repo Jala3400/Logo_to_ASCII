@@ -1,4 +1,7 @@
-use crate::core::types::{Algorithm, BlockInfo, CharInfo, FontBitmap};
+use crate::{
+    core::types::{Algorithm, BlockInfo, CharInfo, FontBitmap},
+    processing::proc_pixel::grouped_sum,
+};
 
 /// Margin per pixel added to the maximum score of a character, or subtracted from its minimum
 /// difference. It has to be bigger than the rounding errors, so the best character is never skipped
@@ -21,13 +24,12 @@ pub fn match_block_with_char<'a>(
 }
 
 /// Multiplies each pixel of the block by its equivalent in the character and adds everything
-fn dot_product(block: &BlockInfo, char_info: &CharInfo) -> f32 {
-    let mut result = 0.0;
-    for i in 0..char_info.data.len() {
-        result += block.data[i] * char_info.data[i];
-    }
+pub fn dot_product(block: &BlockInfo, char_info: &CharInfo) -> f32 {
+    // `grouped_sum` needs two slices with the same length: the pixels of the character
+    let char_data = &char_info.data[..];
+    let block_data = &block.data[..char_data.len()];
 
-    result
+    grouped_sum(block_data, char_data, |b, c| b * c)
 }
 
 /// The highest dot product that a character can have with a block, without comparing the pixels.
@@ -94,13 +96,11 @@ fn dot_prod<'a>(block: &BlockInfo, font: &'a FontBitmap) -> &'a CharInfo {
 }
 
 /// Adds the absolute differences between each pixel of the block and its equivalent in the character
-fn absolute_difference(block: &BlockInfo, char_info: &CharInfo) -> f32 {
-    let mut result = 0.0;
-    for i in 0..char_info.data.len() {
-        result += (block.data[i] - char_info.data[i]).abs();
-    }
+pub fn absolute_difference(block: &BlockInfo, char_info: &CharInfo) -> f32 {
+    let char_data = &char_info.data[..];
+    let block_data = &block.data[..char_data.len()];
 
-    result
+    grouped_sum(block_data, char_data, |b, c| (b - c).abs())
 }
 
 /// The lowest absolute difference that a character can have with a block, without comparing the
@@ -161,14 +161,14 @@ fn min_diff<'a>(block: &BlockInfo, font: &'a FontBitmap) -> &'a CharInfo {
 }
 
 /// Adds the squared differences between each pixel of the block and its equivalent in the character
-fn squared_difference(block: &BlockInfo, char_info: &CharInfo) -> f32 {
-    let mut result = 0.0;
-    for i in 0..char_info.data.len() {
-        let diff = block.data[i] - char_info.data[i];
-        result += diff * diff;
-    }
+pub fn squared_difference(block: &BlockInfo, char_info: &CharInfo) -> f32 {
+    let char_data = &char_info.data[..];
+    let block_data = &block.data[..char_data.len()];
 
-    result
+    grouped_sum(block_data, char_data, |b, c| {
+        let diff = b - c;
+        diff * diff
+    })
 }
 
 /// The lowest squared difference that a character can have with a block, without comparing the
