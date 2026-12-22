@@ -114,39 +114,27 @@ After processing a block, we should have the character that fits it best.
 
     This works because it rewards matching pixels (both with positive or negative brightness) and punishes mismatching ones (one positive and the other negative).
 
+    This sum is the dot product. However, not all the characters can reach the same score. The ones with blurry pixels (with a brightness close to 0 after subtracting 0.5) can't get a score as high as the space, where every pixel is completely dark.
+
+    To compare them fairly, the sum is divided by the magnitudes of the block and the character (`||block|| * ||char||`). The result is the cosine similarity, which goes from -1 to 1.
+
     The character with the highest score is the one that matches the best.
-
-    **Optimization:**
-
-    It only applies with this algorithm when the first character is a space (I think there can be a general solution, but I do not have it yet).
-
-    In this step, the number of bright pixels in the block is also counted. With bright I mean with a brightness higher than the midpoint brightness, as we subtract the midpoint brightness to the original brightness.
-
-    The base case is simple. If it doesn't have bright pixels, then the best match is always the space. It doesn't matter that there are other characters with a similar shape, because when multiplying the space has the greatest values, so it will have the highest result.
-
-    Now comes a complicated phrase, but in the following paragraph we give an example. This is the main logic for the optimization:
-
-    A character is only considered for printing if half of its bright pixels are at least the number of illuminated pixels in the block.
-
-    The sentence is complicated to understand, but in summary, if a character has 10 bright pixels, a character will only be considered if it has at least 5 bright pixels. If it had less than 5, there would be no scenario where that character would be chosen before the space. If there is no space, the character with the fewest illuminated pixels is chosen.
-
-    Additionally, if all pixels are completely illuminated, the brightest character can be printed directly. Notice that if they were not completely illuminated there might be combinations where other character fits best.
 
 ## Other algorithms
 
 This app has other algorithms that can match a block:
 
-The first one is called `max_prod` and it is the one we have explained before. None of the others can match the results of this one except `cos`, which acts in a similar way, so the results are practically the same.
+The first one is called `cos` and it is the one we have explained before. None of the others can match the results of this one except `dot_prod`, which acts in a similar way, so the results are practically the same.
 
-- **Maximum Product (`max_prod`)**: The default algorithm described in step 3.2. Multiplies each pixel of the character with its equivalent in the block and sums all values (`block[0] * char[0] + block[1] * char[1] + ...`). The character with the highest score wins. This rewards matching pixels (both bright or both dark) and punishes mismatches.
+- **Cosine Similarity (`cos`)**: The default algorithm described in step 3.2. It is the dot product divided by the magnitudes of both vectors (`Σ(block * char) / (||block|| * ||char||)`), so characters with blurry pixels are not at a disadvantage.
+
+- **Dot Product (`dot_prod`)**: Like `cos`, but without dividing by the magnitudes. Multiplies each pixel of the character with its equivalent in the block and sums all values (`block[0] * char[0] + block[1] * char[1] + ...`). The character with the highest score wins. This rewards matching pixels (both bright or both dark) and punishes mismatches.
 
 - **Minimum Difference (`min_diff`)**: Calculates the absolute difference between each pixel of the character and the block, then sums them (`|block[0] - char[0]| + |block[1] - char[1]| + ...`). The character with the lowest total difference is selected.
 
 - **Minimum Squared Difference (`min_diff_sq`)**: Like `min_diff`, but squares each difference before summing (`(block[0] - char[0])² + (block[1] - char[1])² + ...`). This penalizes larger differences more heavily. The character with the lowest total is selected.
 
 - **Correlation (`corr`)**: Calculates the Pearson correlation coefficient between the block and each character. This algorithm focuses on pattern structure, not brightness level. It measures how similar the shape is, regardless of how bright or dark the overall block is. Returns the character with the highest correlation.
-
-- **Cosine Similarity (cos)**: Similar to `max_prod`, but it normalizes the dot product by the magnitudes of both vectors (`Σ(block * char) / (||block|| * ||char||)`). In practice it does not offer any advantages, as the characters are usually the same brightness.
 
 - **Gradient (`gradient`)**: Takes into account only the average brightness of the block, ignoring pixel patterns. It calculates the mean brightness of the block and compares it with the average brightness of each character. The character with the closest average brightness wins.
 

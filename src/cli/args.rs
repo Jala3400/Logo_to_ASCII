@@ -240,7 +240,7 @@ pub struct Args {
 
     // Algorithm and Misc
     /// Algorithm used to match blocks to characters
-    #[arg(short = 'A', long = "alg", value_enum, default_value_t = Algorithm::MaxProd, help_heading = "Algorithm and Misc")]
+    #[arg(short = 'A', long = "alg", value_enum, default_value_t = Algorithm::Cos, help_heading = "Algorithm and Misc")]
     pub algorithm: Algorithm,
 
     /// Print information about the image

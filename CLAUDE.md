@@ -60,9 +60,9 @@ The preprocessing order is deliberate; the comments in `process_frame` explain e
 
 Things the code relies on:
 
-- **Brightness is signed.** Glyph pixels are stored as `brightness - 0.5` and image pixels as `brightness - midpoint_brightness`. `max_prod` needs negative values to penalise mismatches.
+- **Brightness is signed.** Glyph pixels are stored as `brightness - 0.5` and image pixels as `brightness - midpoint_brightness`. `cos` and `dot_prod` need negative values to penalise mismatches.
 - **Brightness is `sqrt` of the weighted RGB**, except in `grayscale`, which deliberately uses the linear version.
-- **`FontBitmap.data` is sorted by ascending `avg_brightness`.** `max_prod` and `gradient` read the first and last entries as darkest and brightest, and `max_prod` also prunes candidates with `partition_point` on `min` when the first character is a space.
+- **`FontBitmap.data` is sorted by ascending `avg_brightness`.** `dot_prod` and `gradient` read the first and last entries as darkest and brightest.
 - **Blocks are `width` x `height` pixels but advance by `vertical_step`** (`height` + line gap). Use `vertical_step` for row counts and `height` for the pixels inside a cell.
 - **Fonts are assumed monospaced**; the cell width comes from `W`.
 - **The texture only gets the geometry, not the filters.** `fit_texture` scales it to cover the resized image, crops it from the centre, pads it and flattens its transparency. Without a texture, the processed image is its own texture.
@@ -74,6 +74,7 @@ Things the code relies on:
 ## CLI and WASM differences
 
 - `clap`, `font-kit` and `enable-ansi-support` are native-only dependencies; `wasm-bindgen` and `serde-wasm-bindgen` are WASM-only. Gate shared code with `#[cfg(target_arch = "wasm32")]`, or `cfg_attr` for clap derives as in `types.rs`.
+- `.cargo/config.toml` enables `simd128` for the WASM target only (native builds are unaffected). It also switches `jpeg-decoder` to its SIMD path, so JPEGs decode slightly differently than in a WASM build without it.
 - System fonts and font files work only in the CLI. WASM always renders with the embedded Ubuntu Mono Nerd Font, whatever `font_name` says; there, `font_name` only labels the output.
 - CLI images print ASCII to stdout. CLI GIFs print JSON (`GifOutput`: font, width, height, frames).
 - `--verbose` also prints to stdout, so it makes the GIF JSON invalid.
@@ -116,11 +117,20 @@ Objects returned from WASM must be released with `.free()`, and image blob URLs 
 
 ## Tests
 
-All tests are integration tests in `tests/`. They run the CLI with `cargo run` and compare its full stdout, including the `--verbose` header, with ASCII art stored in the test. Consequences:
+All tests are integration tests in `tests/`. `skip_chars.rs` uses the library to check that skipping characters gives the same result as comparing all of them. The others run the CLI with `cargo run` and compare its full stdout, including the `--verbose` header, with ASCII art stored in the test. Consequences:
 
 - Changing any verbose message, the default characters, the font or the filters breaks them. Update the expected output only when the change is intended.
 - Trailing spaces in the expected strings matter; do not let an editor strip them.
 - There are no tests for colours, textures, GIFs, HTML output, WASM or the web app. Check those by running them.
+
+## Math proofs
+
+`math_proofs/` is a separate Lean 4 project (with Mathlib) that proves that the optimizations of the matching algorithms don't change the result. Neither the Rust code nor the web app needs it to build.
+
+- Check it from `math_proofs/` with `lake build`. The first time, run `lake exe cache get` before, or it compiles all of Mathlib.
+- It proves the algorithm with exact numbers, not the Rust code or the rounding of `f32`. If you change a search or a formula in `proc_block.rs`, check that the definitions still match.
+- The fast search it proves (skipping characters by their maximum score, or their minimum difference) is used by `dot_prod`, `cos`, `min_diff` and `min_diff_sq`.
+- Keep the notice that says that no human has reviewed it until the user says otherwise.
 
 ## Git and releases
 

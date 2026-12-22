@@ -7,12 +7,12 @@
     import TextureControls from "./TextureControls.svelte";
 
     const algorithmOptions = [
-        { value: "max_prod", label: "Max Product (default)" },
+        { value: "cos", label: "Cosine Similarity (default)" },
+        { value: "dot_prod", label: "Dot Product" },
         { value: "min_diff", label: "Min Difference" },
         { value: "min_diff_sq", label: "Min Difference Squared" },
         { value: "gradient", label: "Gradient" },
         { value: "corr", label: "Correlation" },
-        { value: "cos", label: "Cosine Similarity" },
     ];
 
     const formatOptions = [

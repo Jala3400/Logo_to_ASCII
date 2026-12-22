@@ -1,12 +1,12 @@
 use crate::{
     core::{
         config::ImageConfig,
-        types::{CharInfo, FontBitmap, OutputFormat},
+        types::{BlockInfo, CharInfo, FontBitmap, OutputFormat},
     },
     image_ops::apply_negative_to_pixel,
     processing::{
         proc_block::{get_color_for_block, match_block_with_char},
-        proc_pixel::calc_custom_brightness,
+        proc_pixel::{calc_custom_brightness, calc_statistics},
     },
 };
 use image::{Rgba, RgbaImage};
@@ -146,27 +146,35 @@ fn process_image_blocks(
     let rows: Vec<String> = (0..conversion_info.num_blocks_y)
         .into_par_iter()
         .map(|y| {
-            // Each thread gets its own scratch buffers — no sharing needed
-            let mut block = vec![0.0f32; conversion_info.cell_size];
-            let mut color_block = config
-                .print_color
-                .then(|| vec![(0u8, 0u8, 0u8); conversion_info.cell_size]);
-            let mut row = String::new();
+            let cell_size = conversion_info.cell_size;
+            let row_size = conversion_info.num_blocks_x * cell_size;
 
+            // The pixels of this row of blocks, ordered block by block, so each block is a slice.
+            // They start as out-of-bounds pixels, and the ones inside the image are overwritten.
+            // Each thread gets its own buffers, so there is no sharing
+            let mut brightness = vec![outbound_pixel.brightness; row_size];
+            let mut colors = config
+                .print_color
+                .then(|| vec![outbound_pixel.color; row_size]);
+            read_block_row(
+                img,
+                texture,
+                font,
+                y,
+                config,
+                conversion_info,
+                &mut brightness,
+                &mut colors,
+            );
+
+            let mut row = String::new();
             for x in 0..conversion_info.num_blocks_x {
-                process_block_pixels(
-                    img,
-                    texture,
-                    font,
-                    x,
-                    y,
-                    config,
-                    conversion_info,
-                    &outbound_pixel,
-                    &mut block,
-                    &mut color_block,
-                    &mut row,
-                );
+                let block = &brightness[x * cell_size..(x + 1) * cell_size];
+                let color_block = match &colors {
+                    Some(colors) => Some(&colors[x * cell_size..(x + 1) * cell_size]),
+                    None => None,
+                };
+                process_block(block, color_block, font, config, &mut row);
             }
             row.push('\n');
             row
@@ -181,8 +189,6 @@ fn process_image_blocks(
 struct OutboundPixel {
     brightness: f32,
     color: (u8, u8, u8),
-    bright_pixel: usize,
-    full_pixel: usize,
 }
 
 fn get_outbound_pixel(config: &ImageConfig) -> OutboundPixel {
@@ -194,88 +200,116 @@ fn get_outbound_pixel(config: &ImageConfig) -> OutboundPixel {
         apply_negative_to_pixel(&mut bg_pixel);
     }
 
-    let brightness = calc_custom_brightness(&bg_pixel, config);
-    let bright_pixel = (brightness > -config.midpoint_brightness) as usize;
-    let full_pixel = (brightness >= 0.0) as usize;
-
     OutboundPixel {
-        brightness,
+        brightness: calc_custom_brightness(&bg_pixel, config),
         color: (bg_pixel[0], bg_pixel[1], bg_pixel[2]),
-        bright_pixel,
-        full_pixel,
     }
 }
 
-/// Process a single block of pixels, match it with a character and push it to the result
+/// Reads the brightness (and the color, if needed) of the pixels of a row of blocks,
+/// ordered block by block. The out-of-bounds pixels are not written, so they keep their value
 #[inline]
-fn process_block_pixels(
+fn read_block_row(
     img: &RgbaImage,
     texture: &RgbaImage,
     font: &FontBitmap,
-    x: usize,
     y: usize,
     config: &ImageConfig,
     conversion_info: &ConversionInfo,
-    outbound_pixel: &OutboundPixel,
-    block: &mut [f32],
-    color_block: &mut Option<Vec<(u8, u8, u8)>>,
-    result: &mut String,
+    brightness: &mut [f32],
+    colors: &mut Option<Vec<(u8, u8, u8)>>,
 ) {
-    let mut bright_pixels = 0;
-    let mut full_pixels = 0;
+    // Read the bytes directly instead of with `get_pixel`, which checks the bounds of each pixel
+    let raw_image = img.as_raw();
+    let raw_texture = texture.as_raw();
+    let texture_width = texture.width() as usize;
+    let width = conversion_info.width;
 
-    // For each pixel in the block generate the brightness value and store the color
+    // The brightness of one line of the image. It is calculated in a single loop,
+    // which the compiler can turn into SIMD, and then copied to each block
+    let mut line = vec![0.0f32; width];
+
     // The block height might be greater than the character height, so iterate by the
     // font_height but calculate the coordinates with the vertical_step.
     for by in 0..font.height {
         let iy = y * conversion_info.vertical_step + by;
-        for bx in 0..font.width {
-            let ix = x * font.width + bx;
-            let cords_block = by * font.width + bx;
+        if iy >= conversion_info.height {
+            break;
+        }
 
-            // Handle out-of-bounds pixels (transparent)
-            if iy < conversion_info.height && ix < conversion_info.width {
-                // Process in-bounds pixel
-                let pixel = img.get_pixel(ix as u32, iy as u32);
-                let brightness = calc_custom_brightness(&pixel, config);
-                block[cords_block] = brightness;
+        let image_line = &raw_image[iy * width * 4..(iy + 1) * width * 4];
+        for ix in 0..width {
+            let p = &image_line[ix * 4..ix * 4 + 4];
+            let pixel = Rgba([p[0], p[1], p[2], p[3]]);
+            line[ix] = calc_custom_brightness(&pixel, config);
+        }
 
-                if let Some(color_block) = color_block {
-                    let color = texture.get_pixel(ix as u32, iy as u32);
-                    color_block[cords_block] = (color[0], color[1], color[2]);
+        for x in 0..conversion_info.num_blocks_x {
+            // The last block might be cut by the edge of the image
+            let start = x * font.width;
+            let end = (start + font.width).min(width);
+            let block_line = x * conversion_info.cell_size + by * font.width;
+            brightness[block_line..block_line + end - start].copy_from_slice(&line[start..end]);
+
+            if let Some(colors) = colors {
+                let texture_line = iy * texture_width * 4;
+                for ix in start..end {
+                    let t = texture_line + ix * 4;
+                    let c = &raw_texture[t..t + 3];
+                    colors[block_line + ix - start] = (c[0], c[1], c[2]);
                 }
-
-                if brightness > -config.midpoint_brightness {
-                    bright_pixels += 1;
-                    if brightness >= 0.0 {
-                        full_pixels += (brightness == 1.0 - config.midpoint_brightness) as usize;
-                    }
-                }
-            } else {
-                // Out-of-bounds (the pixel in the image is transparent)
-                block[cords_block] = outbound_pixel.brightness;
-
-                if let Some(color_block) = color_block {
-                    color_block[cords_block] = outbound_pixel.color;
-                }
-
-                bright_pixels += outbound_pixel.bright_pixel;
-                full_pixels += outbound_pixel.full_pixel;
             }
         }
     }
+}
 
-    let char_info =
-        match_block_with_char(block, font, bright_pixels, full_pixels, &config.algorithm);
+/// Match a block of pixels with a character and push it to the result
+#[inline]
+fn process_block(
+    block: &[f32],
+    color_block: Option<&[(u8, u8, u8)]>,
+    font: &FontBitmap,
+    config: &ImageConfig,
+    result: &mut String,
+) {
+    let mut bright_pixels = 0;
+    let mut full_pixels = 0;
+    let mut sum = 0.0;
+    let mut sum_squares = 0.0;
 
-    push_formatted_character(&char_info, result, color_block.as_ref(), block, config);
+    // The out-of-bounds pixels follow the same rules, so they don't need a special case
+    for i in 0..block.len() {
+        let brightness = block[i];
+        if brightness > -config.midpoint_brightness {
+            bright_pixels += 1;
+        }
+        if brightness == 1.0 - config.midpoint_brightness {
+            full_pixels += 1;
+        }
+        sum += brightness;
+        sum_squares += brightness * brightness;
+    }
+
+    let (mean, std, norm) = calc_statistics(sum, sum_squares, block.len() as f32);
+    let block_info = BlockInfo {
+        data: block,
+        bright_pixels,
+        full_pixels,
+        mean,
+        std,
+        norm,
+    };
+
+    let char_info = match_block_with_char(&block_info, font, &config.algorithm);
+
+    push_formatted_character(&char_info, result, color_block, block, config);
 }
 
 #[inline]
 fn push_formatted_character(
     char_info: &CharInfo,
     result: &mut String,
-    color_block: Option<&Vec<(u8, u8, u8)>>,
+    color_block: Option<&[(u8, u8, u8)]>,
     block: &[f32],
     config: &ImageConfig,
 ) {

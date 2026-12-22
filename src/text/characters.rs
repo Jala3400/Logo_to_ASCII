@@ -9,7 +9,7 @@ impl ImageConfig {
         if let Some(dicts) = &self.dicts {
             for dict in dicts {
                 match dict {
-                    BuiltInCharSet::Default => {
+                    BuiltInCharSet::Simple => {
                         chars.push_str("8dbqp'·. ");
                     }
                     BuiltInCharSet::All => {

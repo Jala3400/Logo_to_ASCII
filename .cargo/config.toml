@@ -1,0 +1,4 @@
+# Only for the web build: let the compiler use SIMD instructions (4 numbers at a time) in WASM.
+# Every current browser supports them (Chrome and Firefox since 2021, Safari since 16.4)
+[target.wasm32-unknown-unknown]
+rustflags = ["-C", "target-feature=+simd128"]

@@ -18,7 +18,7 @@
     let charSizeStr = $derived(String($config.font_size));
 
     const dictOptions = [
-        { value: "default", label: "Default" },
+        { value: "simple", label: "Simple" },
         { value: "all", label: "All ASCII" },
         { value: "symbols", label: "Symbols" },
         { value: "blocks", label: "Blocks" },

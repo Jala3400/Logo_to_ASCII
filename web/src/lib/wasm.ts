@@ -70,7 +70,7 @@ export interface L2aConfig {
 
     // Algorithm
     algorithm:
-        | "max_prod"
+        | "dot_prod"
         | "min_diff"
         | "min_diff_sq"
         | "gradient"
@@ -108,7 +108,7 @@ export const DEFAULT_CONFIG: L2aConfig = {
     color_diff: 30.0,
     brightness_diff: 0.1,
     alpha_diff: 0.0,
-    algorithm: "max_prod",
+    algorithm: "cos",
 };
 
 export interface ConvertImageOutput {

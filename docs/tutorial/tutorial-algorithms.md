@@ -1,25 +1,27 @@
 # Tutorial: Algorithms
 
-In addition to the default algorithm (`max_prod`), Logo to ASCII supports several other algorithms for matching image blocks to characters.
+In addition to the default algorithm (`cos`), Logo to ASCII supports several other algorithms for matching image blocks to characters.
 
-The best one is the default one by far (except for `cnn`, which acts in a really similar way), but we include them to experiment.
+The best one is the default one by far (except for `dot_prod`, which acts in a really similar way), but we include them to experiment.
 
 ## Available Algorithms
 
-- `max_prod` (default)
+- `cos` (default)
+- `dot_prod`
 - `min_diff`
 - `min_diff_sq`
 - `gradient`
 - `corr`
-- `cos`
 
 ## Algorithm Explanations
 
 All of the algorithms work pixel by pixel except the gradient one.
 
-`cos` is pretty similar to `max_prod`.
+`cos` measures the Cosine Similarity. It provides the best results in general.
 
-The `min_diff` and `min_diff_sq` produce results similar to `max_prod` but less defined.
+`dot_prod` is pretty similar to `cos`. Usually less than 4% of the characters change, mostly in faint edges, where `cos` draws characters like `.` or `'` and `dot_prod` leaves a space.
+
+The `min_diff` and `min_diff_sq` produce results similar to `cos` but less defined.
 
 `corr` measures the Pearson Correlation, and it is not the best.
 
@@ -61,7 +63,7 @@ We can see that the lighter part of the image is now occupied by the character `
 
 ## Choosing an Algorithm
 
-- Use `max_prod`
+- Use `cos`
 - Try `gradient` for photos or images with smooth gradients
 - Experiment with the other ones, but with little hope
 

@@ -89,7 +89,7 @@ impl Default for ImageConfig {
             color_diff: 30.0,
             brightness_diff: 0.1,
             alpha_diff: 0.0,
-            algorithm: Algorithm::MaxProd,
+            algorithm: Algorithm::Cos,
             verbose: false,
         }
     }

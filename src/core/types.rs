@@ -84,7 +84,6 @@ impl FontBitmap {
 ///
 /// * char - The character itself
 /// * data - The bitmap of the character as a vector of brightness values
-/// * min - The minimum brightness threshold for this character, calculated as half of the total bright blocks
 /// * avg_brightness - The average brightness of the character, used for gradient-based algorithms. Ranges from 0 to 1.
 /// * norm - The L2 norm (magnitude) of the character data, used for cosine similarity algorithm
 /// * mean - The mean brightness of the character data, used for correlation algorithm
@@ -92,11 +91,30 @@ impl FontBitmap {
 pub struct CharInfo {
     pub char: char,
     pub data: Vec<f32>,
-    pub min: usize,
     pub avg_brightness: f32,
     pub norm: f32,
     pub mean: f32,
     pub std: f32,
+}
+
+/// Represents a block of the image, with the values that the algorithms need
+///
+/// # Fields:
+///
+/// * data - The brightness values of the pixels of the block. They are borrowed, so each row
+///   can reuse the same buffer for all its blocks
+/// * bright_pixels - The number of pixels brighter than the darkest value
+/// * full_pixels - The number of pixels with the brightest value
+/// * mean - The mean brightness of the data
+/// * std - The standard deviation of the data
+/// * norm - The L2 norm (magnitude) of the data
+pub struct BlockInfo<'a> {
+    pub data: &'a [f32],
+    pub bright_pixels: usize,
+    pub full_pixels: usize,
+    pub mean: f32,
+    pub std: f32,
+    pub norm: f32,
 }
 
 /// Criteria for detecting borders in the image.
@@ -131,7 +149,7 @@ pub enum BorderCriteria {
 ///
 /// # Variants
 ///
-/// * `Default` - The default character set, a balanced selection of characters
+/// * `Simple` - The default character set, a balanced selection of characters
 /// * `All` - All printable ASCII characters from 32 to 126
 /// * `Symbols` - A small set of symbols
 /// /// There is no good monospace font with braille characters included by default
@@ -151,8 +169,8 @@ pub enum BorderCriteria {
 #[cfg_attr(not(target_arch = "wasm32"), derive(clap::ValueEnum))]
 #[serde(rename_all = "snake_case")]
 pub enum BuiltInCharSet {
-    #[cfg_attr(not(target_arch = "wasm32"), value(name = "default"))]
-    Default,
+    #[cfg_attr(not(target_arch = "wasm32"), value(name = "simple"))]
+    Simple,
     #[cfg_attr(not(target_arch = "wasm32"), value(name = "all"))]
     All,
     #[cfg_attr(not(target_arch = "wasm32"), value(name = "symbols"))]
@@ -204,7 +222,7 @@ pub enum OutputFormat {
 ///
 /// # Variants
 ///
-/// * `MaxProd` - Uses maximum product algorithm for character matching
+/// * `DotProd` - Uses dot product algorithm for character matching
 /// * `MinDiff` - Uses minimum difference algorithm to find the best character match
 /// * `MinDiffSq` - Uses minimum squared difference algorithm for more precise character matching
 /// * `Gradient` - Uses the average brightness of the block to find the closest character match
@@ -214,8 +232,8 @@ pub enum OutputFormat {
 #[cfg_attr(not(target_arch = "wasm32"), derive(clap::ValueEnum))]
 #[serde(rename_all = "snake_case")]
 pub enum Algorithm {
-    #[cfg_attr(not(target_arch = "wasm32"), value(name = "max_prod"))]
-    MaxProd,
+    #[cfg_attr(not(target_arch = "wasm32"), value(name = "dot_prod"))]
+    DotProd,
     #[cfg_attr(not(target_arch = "wasm32"), value(name = "min_diff"))]
     MinDiff,
     #[cfg_attr(not(target_arch = "wasm32"), value(name = "min_diff_sq"))]
